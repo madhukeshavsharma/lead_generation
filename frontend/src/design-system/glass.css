@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 @layer base {
+
   html,
   body {
     margin: 0;
@@ -87,6 +88,7 @@
     opacity: 0;
     transform: translateY(16px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -94,30 +96,36 @@
 }
 
 @keyframes lg-float-slow {
+
   0%,
   100% {
     transform: translate3d(0, 0, 0);
   }
+
   50% {
     transform: translate3d(0, -10px, 0);
   }
 }
 
 @keyframes lg-float-delayed {
+
   0%,
   100% {
     transform: translate3d(0, 0, 0);
   }
+
   50% {
     transform: translate3d(0, 8px, 0);
   }
 }
 
 @keyframes lg-orb-drift {
+
   0%,
   100% {
     transform: translate3d(0, 0, 0) scale(1);
   }
+
   50% {
     transform: translate3d(24px, -18px, 0) scale(1.06);
   }
@@ -127,6 +135,7 @@
   0% {
     transform: translateX(-120%) skewX(-18deg);
   }
+
   100% {
     transform: translateX(220%) skewX(-18deg);
   }
@@ -170,12 +179,10 @@
   position: absolute;
   inset: 0;
   width: 45%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.22),
-    transparent
-  );
+  background: linear-gradient(90deg,
+      transparent,
+      rgba(255, 255, 255, 0.22),
+      transparent);
   transform: translateX(-120%) skewX(-18deg);
   pointer-events: none;
 }
@@ -208,18 +215,59 @@
   position: absolute;
   inset: 0;
   width: 40%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.38),
-    transparent
-  );
+  background: linear-gradient(90deg,
+      transparent,
+      rgba(255, 255, 255, 0.38),
+      transparent);
   animation: lg-shimmer-sweep 2.8s ease-in-out infinite;
   pointer-events: none;
 }
 
+@keyframes lg-connect-sent {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.65;
+  }
+  55% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes lg-tick-pop {
+  0% {
+    transform: scale(0.3) rotate(-25deg);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.22) rotate(6deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+.lg-connect-sent {
+  background: var(--lg-status-success-soft);
+  border: 1px solid color-mix(in srgb, var(--lg-status-success) 45%, transparent);
+  color: var(--lg-status-success);
+  opacity: 1;
+  animation: lg-connect-sent 420ms var(--lg-ease-spring) forwards;
+}
+
+.lg-tick-pop {
+  animation: lg-tick-pop 460ms var(--lg-ease-spring) forwards;
+}
+
 /* Accessibility Fallbacks */
 @media (prefers-reduced-transparency: reduce) {
+
   .lg-glass-chrome,
   .lg-glass-card,
   .lg-glass-elevated,
@@ -231,6 +279,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .lg-glass-card,
   .lg-glass-card-interactive:hover,
   .lg-reveal,
@@ -245,7 +294,9 @@
   .lg-float-delayed,
   .lg-orb-drift,
   .lg-glass-shine:hover::after,
-  .lg-progress-fill::after {
+  .lg-progress-fill::after,
+  .lg-connect-sent,
+  .lg-tick-pop {
     animation: none;
   }
 }

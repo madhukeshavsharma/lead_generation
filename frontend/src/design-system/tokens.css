@@ -32,6 +32,8 @@
   --lg-surface-card-hover: rgba(255, 255, 255, 0.84);
   --lg-surface-elevated: rgba(255, 255, 255, 0.88);
   --lg-surface-input: rgba(255, 255, 255, 0.56);
+  --lg-row-even: rgba(255, 255, 255, 0.42);
+  --lg-row-odd: rgba(15, 23, 42, 0.055);
 
   --lg-border-glass: rgba(255, 255, 255, 0.78);
   --lg-border-subtle: rgba(15, 23, 42, 0.08);
@@ -72,6 +74,8 @@
   --lg-surface-card-hover: rgba(23, 33, 52, 0.78);
   --lg-surface-elevated: rgba(19, 28, 46, 0.86);
   --lg-surface-input: rgba(15, 23, 42, 0.52);
+  --lg-row-even: rgba(17, 25, 40, 0.20);
+  --lg-row-odd: rgba(255, 255, 255, 0.06);
 
   --lg-border-glass: rgba(255, 255, 255, 0.13);
   --lg-border-subtle: rgba(255, 255, 255, 0.08);

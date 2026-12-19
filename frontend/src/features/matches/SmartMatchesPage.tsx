@@ -2,6 +2,7 @@ import {
   CheckCircle2,
   Eye,
   Layers,
+  Loader2,
   MapPin,
   MessageSquareText,
   PackageCheck,
@@ -12,11 +13,12 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import matchingNetworkImg from '@/assets/matching-network.jpg';
 import { GlassButton } from '@/design-system/primitives/GlassButton';
 import { GlassCard } from '@/design-system/primitives/GlassCard';
 import { MatchDetailModal } from '@/features/matches/MatchDetailModal';
+import { inquiriesGateway } from '@/shared/api/inquiriesGateway';
 import { matchesGateway } from '@/shared/api/matchesGateway';
 import { WorkspaceShell } from '@/shared/components/WorkspaceShell';
 import { WorkspaceStatsBanner } from '@/shared/components/WorkspaceStatsBanner';
@@ -48,6 +50,25 @@ export function SmartMatchesPage({ onNavigate }: SmartMatchesPageProps) {
   const [searchQuery, setSearchQuery] = useState('');
 
   const [selectedMatch, setSelectedMatch] = useState<TradeMatch | null>(null);
+  const [confirmConnectMatch, setConfirmConnectMatch] = useState<TradeMatch | null>(null);
+  const [sendingMatchId, setSendingMatchId] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!confirmConnectMatch) return;
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setConfirmConnectMatch(null);
+    };
+    window.addEventListener('keydown', onEscape);
+    return () => window.removeEventListener('keydown', onEscape);
+  }, [confirmConnectMatch]);
 
   useEffect(() => {
     let active = true;
@@ -121,6 +142,53 @@ export function SmartMatchesPage({ onNavigate }: SmartMatchesPageProps) {
     setSelectedMatch(match);
     if (match.status === 'NEW') {
       await handleStatusChange(match.id, 'VIEWED');
+    }
+  };
+
+  const handleRequestConnect = (match: TradeMatch) => {
+    if (match.status === 'CONTACTED' || sendingMatchId === match.id) {
+      return;
+    }
+    setConfirmConnectMatch(match);
+  };
+
+  const handleConfirmConnect = async () => {
+    if (!confirmConnectMatch) return;
+    const target = confirmConnectMatch;
+    setConfirmConnectMatch(null);
+    setSendingMatchId(target.id);
+
+    const subject =
+      target.direction === 'FOR_BUYER' ? target.productTitle : target.requirementTitle;
+    const minAnimDelay = new Promise<void>((resolve) => {
+      window.setTimeout(resolve, 450);
+    });
+
+    try {
+      await Promise.all([
+        inquiriesGateway.createInquiry({
+          leadId: target.id,
+          sourceType: 'SMART_MATCH',
+          subject,
+          casNumber: '',
+          category: target.category,
+          counterpartyUserId: target.counterpartyUserId,
+          counterpartyCompanyId: target.counterpartyCompanyId,
+          counterpartyCompany: target.counterpartyCompany,
+          counterpartyContact: `${target.counterpartyCompany.split(' ')[0]} Trade Desk`,
+          counterpartyLocation: target.counterpartyLocation,
+          counterpartyVerified: target.counterpartyVerified,
+          quantityLabel: `${target.requiredQty.toLocaleString()} ${target.unit}`,
+          incoterms: target.direction === 'FOR_BUYER' ? 'CIF' : 'FOB',
+          initialMessage: `Connected via Smart Match (${target.overallScore}% fit) for ${subject} (${target.requiredQty.toLocaleString()} ${target.unit}).`,
+        }),
+        handleStatusChange(target.id, 'CONTACTED'),
+        minAnimDelay,
+      ]);
+    } finally {
+      if (mountedRef.current) {
+        setSendingMatchId(null);
+      }
     }
   };
 
@@ -425,14 +493,38 @@ export function SmartMatchesPage({ onNavigate }: SmartMatchesPageProps) {
                         <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Inspect</span>
                       </GlassButton>
-                      {match.status !== 'CONTACTED' && (
+                      {match.status === 'CONTACTED' ? (
+                        <button
+                          type="button"
+                          disabled
+                          aria-disabled="true"
+                          data-match-connect-state="sent"
+                          className="lg-connect-sent inline-flex h-8 cursor-not-allowed items-center justify-center gap-1.5 rounded-[var(--lg-radius-sm)] px-2.5 text-xs font-semibold"
+                        >
+                          <CheckCircle2 className="lg-tick-pop h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Sent</span>
+                        </button>
+                      ) : sendingMatchId === match.id ? (
                         <GlassButton
                           size="sm"
                           variant="primary"
-                          onClick={() => void handleStatusChange(match.id, 'CONTACTED')}
+                          disabled
+                          aria-disabled="true"
+                          data-match-connect-state="sending"
+                          className="cursor-wait!"
+                        >
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                          <span>Sending...</span>
+                        </GlassButton>
+                      ) : (
+                        <GlassButton
+                          size="sm"
+                          variant="primary"
+                          data-match-connect-state="connect"
+                          onClick={() => handleRequestConnect(match)}
                         >
                           <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Contact</span>
+                          <span>Connect</span>
                         </GlassButton>
                       )}
                     </div>
@@ -468,7 +560,67 @@ export function SmartMatchesPage({ onNavigate }: SmartMatchesPageProps) {
           match={selectedMatch}
           onClose={() => setSelectedMatch(null)}
           onStatusChange={handleStatusChange}
+          onRequestConnect={handleRequestConnect}
         />
+      )}
+
+      {confirmConnectMatch && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="match-connect-confirm-title"
+          onClick={() => setConfirmConnectMatch(null)}
+        >
+          <div
+            className="lg-glass-elevated lg-animate-fade-up w-full max-w-md space-y-4 p-5 shadow-[var(--lg-shadow-xl)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <h2
+                  id="match-connect-confirm-title"
+                  className="text-base font-semibold text-[var(--lg-text-primary)]"
+                >
+                  Are you sure you want to connect?
+                </h2>
+                <p className="text-xs leading-relaxed text-[var(--lg-text-secondary)]">
+                  Sending a connection request to{' '}
+                  <strong className="font-semibold text-[var(--lg-text-primary)]">
+                    {confirmConnectMatch.counterpartyCompany}
+                  </strong>{' '}
+                  ({confirmConnectMatch.overallScore}% compatibility match).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setConfirmConnectMatch(null)}
+                aria-label="Cancel connection confirmation"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--lg-radius-sm)] text-[var(--lg-text-muted)] transition hover:bg-[var(--lg-surface-input)] hover:text-[var(--lg-text-primary)] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <GlassButton
+                size="sm"
+                variant="glass"
+                onClick={() => setConfirmConnectMatch(null)}
+              >
+                Cancel
+              </GlassButton>
+              <GlassButton
+                size="sm"
+                variant="primary"
+                className="lg-glass-shine"
+                onClick={() => void handleConfirmConnect()}
+              >
+                Yes, Connect
+              </GlassButton>
+            </div>
+          </div>
+        </div>
       )}
     </WorkspaceShell>
   );

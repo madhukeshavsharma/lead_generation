@@ -1,8 +1,10 @@
 import {
   ArrowRight,
+  CheckCircle2,
   Eye,
   FlaskConical,
   Globe2,
+  Loader2,
   MapPin,
   Plus,
   Search,
@@ -15,149 +17,163 @@ import { GlassButton } from '@/design-system/primitives/GlassButton';
 import { GlassCard } from '@/design-system/primitives/GlassCard';
 import { SocialConnect } from '@/design-system/primitives/SocialConnect';
 import { useAuth } from '@/features/auth/useAuth';
-import { LeadDetailModal, type TradeLeadItem } from '@/features/leads/LeadDetailModal';
+import { LeadDetailModal } from '@/features/leads/LeadDetailModal';
+import { inquiriesGateway } from '@/shared/api/inquiriesGateway';
+import { leadsGateway } from '@/shared/api/leadsGateway';
 import { PublicHeader } from '@/shared/components/PublicHeader';
 import { WorkspaceShell } from '@/shared/components/WorkspaceShell';
 import { PRODUCT_CATEGORIES } from '@/shared/contracts/catalog';
 import { APP_CONFIG } from '@/shared/contracts/common';
+import type { LeadKind, TradeLeadItem } from '@/shared/contracts/leads';
 import { cn } from '@/shared/utils/cn';
 
 interface LeadsPageProps {
   onNavigate: (to: string) => void;
 }
 
-type LeadKind = 'ALL' | 'BUYER_NEED' | 'SUPPLIER_OFFER';
+const SENT_LEADS_STORAGE_KEY = 'sofons_connected_leads_v1';
 
-const sampleLeads: TradeLeadItem[] = [
-  {
-    id: 'lead-1',
-    kind: 'BUYER_NEED',
-    title: 'Atorvastatin Calcium Trihydrate API (EP / USDMF)',
-    category: 'Active Pharma Ingredients (APIs)',
-    casNumber: '344423-98-9',
-    gradeOrFiling: 'EP / USDMF / WHO-GMP',
-    quantityLabel: '1,200 kg',
-    location: 'Basel / Lörrach, Germany',
-    incoterms: 'CIF',
-    timeline: 'Within 30d',
-    verified: true,
-    summary:
-      'Quarterly supply contract for micronized Atorvastatin Calcium Trihydrate with valid CEP/USDMF, stability data, and full batch COA.',
-    highlights: [
-      'Valid CEP or active USDMF with Letter of Access required',
-      'Particle size distribution d90 <= 20 microns',
-      '25 kg double-polyethylene lined HDPE fiber drums',
-    ],
-  },
-  {
-    id: 'lead-2',
-    kind: 'SUPPLIER_OFFER',
-    title: 'HPLC-Grade Acetonitrile (99.9% Ultra-Low UV)',
-    category: 'Industrial Solvents & Reagents',
-    casNumber: '75-05-8',
-    gradeOrFiling: 'HPLC Gradient / ISO 9001',
-    quantityLabel: 'MOQ 2,000 L',
-    location: 'Ankleshwar, India',
-    incoterms: 'FOB / CIF',
-    timeline: '7d dispatch',
-    verified: true,
-    summary:
-      'Analytical gradient HPLC solvent engineered for QC labs and API synthesis, supplied in UN Class 3 approved 200 L drums.',
-    highlights: [
-      'Purity >= 99.9% (GC) with KF water content < 0.02%',
-      'UV absorbance < 0.01 AU at 254 nm',
-      'Full batch COA and UN hazmat sea-freight documentation',
-    ],
-  },
-  {
-    id: 'lead-3',
-    kind: 'BUYER_NEED',
-    title: 'Microcrystalline Cellulose (MCC PH-102 Excipient)',
-    category: 'Excipients & Formulations',
-    casNumber: '9004-34-6',
-    gradeOrFiling: 'USP-NF / Ph. Eur. / IPEC-GMP',
-    quantityLabel: '10 Tons',
-    location: 'Milan, Italy',
-    incoterms: 'FOB / CIF',
-    timeline: 'Within 45d',
-    verified: true,
-    summary:
-      'Directly compressible pharmaceutical-grade MCC PH-102 powder in 25 kg multi-wall lined bags with EXCiPACT certification.',
-    highlights: [
-      'Loss on drying (LOD) <= 5.0% and bulk density 0.28–0.33 g/cm³',
-      'EXCiPACT or IPEC-GMP third-party audit certificate',
-      'Nitrosamine & elemental impurity (ICH Q3D) statement',
-    ],
-  },
-  {
-    id: 'lead-4',
-    kind: 'SUPPLIER_OFFER',
-    title: 'Metformin Hydrochloride API (USP / EP Grade)',
-    category: 'Active Pharma Ingredients (APIs)',
-    casNumber: '1115-70-4',
-    gradeOrFiling: 'CEP / WHO-GMP / USP',
-    quantityLabel: 'MOQ 500 kg',
-    location: 'Hyderabad, India',
-    incoterms: 'FOB / CIF',
-    timeline: '14d dispatch',
-    verified: true,
-    summary:
-      'WHO-GMP and CEP-certified crystalline API with nitrosamine < 0.03 ppm analytical report and 25 kg export drum packaging.',
-    highlights: [
-      'Assay 99.5% – 100.5% on dried basis (USP / EP compliant)',
-      'NDMA impurity < 0.03 ppm verified by LC-MS/MS',
-      'Immediate container & air-freight dispatch capacity',
-    ],
-  },
-  {
-    id: 'lead-5',
-    kind: 'BUYER_NEED',
-    title: 'Sitagliptin Phosphate Chiral Intermediate (KSM)',
-    category: 'Pharma Intermediates & KSMs',
-    casNumber: '486460-32-6',
-    gradeOrFiling: 'DMF Technical Package',
-    quantityLabel: '300 kg',
-    location: 'Dubai, UAE',
-    incoterms: 'CIF',
-    timeline: 'Within 25d',
-    verified: false,
-    summary:
-      'Seeking >= 99.6% ee chiral purity intermediate manufactured in ISO 9001 reactors with single impurity under 0.1%.',
-    highlights: [
-      'Chiral purity >= 99.6% ee (Chiral HPLC)',
-      'Residual solvents within ICH Q3C limits',
-      'Sample 100 g COA qualification batch prior to commercial PO',
-    ],
-  },
-  {
-    id: 'lead-6',
-    kind: 'SUPPLIER_OFFER',
-    title: 'L-Glutamine Fermentation Grade (Biotech / USP)',
-    category: 'Biotech & Nutraceuticals',
-    casNumber: '56-85-9',
-    gradeOrFiling: 'USP / Kosher / Non-GMO',
-    quantityLabel: 'MOQ 250 kg',
-    location: 'Bengaluru, India',
-    incoterms: 'FOB / DDP',
-    timeline: '10d dispatch',
-    verified: true,
-    summary:
-      'Non-GMO microbial fermentation L-Glutamine with bacterial endotoxin testing, heavy metals COA, and temperature-controlled shipping.',
-    highlights: [
-      'Assay 98.5% – 101.5% with specific rotation +6.3° to +7.3°',
-      'Endotoxin < 0.5 EU/mg for bioprocess & media applications',
-      '25 kg vacuum-sealed aluminum foil bags inside fiber drums',
-    ],
-  },
-];
+function readStoredSentLeads(): string[] {
+  try {
+    const raw = window.localStorage.getItem(SENT_LEADS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [];
+  } catch {
+    return [];
+  }
+}
 
 export function LeadsPage({ onNavigate }: LeadsPageProps) {
   const { isAuthenticated } = useAuth();
+  const [leads, setLeads] = useState<TradeLeadItem[]>([]);
   const [filterKind, setFilterKind] = useState<LeadKind>('ALL');
   const [categoryFilter, setCategoryFilter] = useState<string>('ALL');
   const [query, setQuery] = useState('');
   const [selectedLead, setSelectedLead] = useState<TradeLeadItem | null>(null);
+  const [confirmConnectLead, setConfirmConnectLead] = useState<TradeLeadItem | null>(null);
+  const [sendingLeadId, setSendingLeadId] = useState<string | null>(null);
+  const [sentLeadIds, setSentLeadIds] = useState<Set<string>>(() => new Set(readStoredSentLeads()));
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    leadsGateway
+      .listLeads({ kind: 'ALL', category: 'ALL', q: '' }, isAuthenticated)
+      .then((rows) => {
+        if (!active) return;
+        setLeads(rows);
+        const alreadySent = rows.filter((r) => r.alreadyConnected).map((r) => r.id);
+        if (alreadySent.length > 0) {
+          setSentLeadIds((prev) => new Set([...prev, ...alreadySent]));
+        }
+      })
+      .catch(() => {
+        // Keep current list on transient error
+      });
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let active = true;
+    inquiriesGateway
+      .listInquiries()
+      .then((rows) => {
+        if (!active) return;
+        const linkedIds = rows
+          .map((row) => row.sourceLeadId)
+          .filter((id): id is string => Boolean(id));
+        if (linkedIds.length > 0) {
+          setSentLeadIds((prev) => new Set([...prev, ...linkedIds]));
+        }
+      })
+      .catch(() => {
+        // Non-blocking sync
+      });
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (!confirmConnectLead) return;
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setConfirmConnectLead(null);
+    };
+    window.addEventListener('keydown', onEscape);
+    return () => window.removeEventListener('keydown', onEscape);
+  }, [confirmConnectLead]);
+
+  const handleRequestConnect = (lead: TradeLeadItem) => {
+    if (!isAuthenticated) {
+      onNavigate('/login');
+      return;
+    }
+    if (sentLeadIds.has(lead.id) || sendingLeadId === lead.id) {
+      return;
+    }
+    setConfirmConnectLead(lead);
+  };
+
+  const handleConfirmConnect = async () => {
+    if (!confirmConnectLead) return;
+    const targetLead = confirmConnectLead;
+    setConfirmConnectLead(null);
+    setSendingLeadId(targetLead.id);
+
+    const minAnimDelay = new Promise<void>((resolve) => {
+      window.setTimeout(resolve, 450);
+    });
+
+    try {
+      await Promise.all([
+        inquiriesGateway.createInquiry({
+          leadId: targetLead.id,
+          sourceType: 'LEAD_DIRECTORY',
+          subject: targetLead.title,
+          casNumber: targetLead.casNumber,
+          category: targetLead.category,
+          counterpartyUserId: targetLead.partnerUserId,
+          counterpartyCompanyId: targetLead.partnerCompanyId,
+          counterpartyCompany: targetLead.partnerCompany,
+          counterpartyContact: targetLead.partnerContact,
+          counterpartyLocation: targetLead.location,
+          counterpartyVerified: targetLead.verified,
+          quantityLabel: targetLead.quantityLabel,
+          incoterms: targetLead.incoterms,
+          initialMessage: `Connected via Sofons Trade Leads for ${targetLead.title} (${targetLead.quantityLabel}, ${targetLead.incoterms}, ${targetLead.timeline}).`,
+        }),
+        minAnimDelay,
+      ]);
+
+      if (!mountedRef.current) return;
+      setSendingLeadId(null);
+      setSentLeadIds((prev) => {
+        const next = new Set(prev);
+        next.add(targetLead.id);
+        try {
+          window.localStorage.setItem(SENT_LEADS_STORAGE_KEY, JSON.stringify(Array.from(next)));
+        } catch {
+          // Ignore storage restrictions
+        }
+        return next;
+      });
+    } catch {
+      if (!mountedRef.current) return;
+      setSendingLeadId(null);
+    }
+  };
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -187,11 +203,11 @@ export function LeadsPage({ onNavigate }: LeadsPageProps) {
 
   const counts = useMemo(
     () => ({
-      all: sampleLeads.length,
-      needs: sampleLeads.filter((l) => l.kind === 'BUYER_NEED').length,
-      offers: sampleLeads.filter((l) => l.kind === 'SUPPLIER_OFFER').length,
+      all: leads.length,
+      needs: leads.filter((l) => l.kind === 'BUYER_NEED').length,
+      offers: leads.filter((l) => l.kind === 'SUPPLIER_OFFER').length,
     }),
-    [],
+    [leads],
   );
 
   const effectiveQuery = isAuthenticated ? query : '';
@@ -205,7 +221,7 @@ export function LeadsPage({ onNavigate }: LeadsPageProps) {
 
   const filteredLeads = useMemo(() => {
     const q = effectiveQuery.trim().toLowerCase();
-    return sampleLeads.filter((item) => {
+    return leads.filter((item) => {
       const matchesKind = !hasSearchQuery || filterKind === 'ALL' || item.kind === filterKind;
       const matchesCategory =
         !hasSearchQuery || categoryFilter === 'ALL' || item.category === categoryFilter;
@@ -218,7 +234,7 @@ export function LeadsPage({ onNavigate }: LeadsPageProps) {
         item.location.toLowerCase().includes(q);
       return matchesKind && matchesCategory && matchesText;
     });
-  }, [effectiveQuery, hasSearchQuery, filterKind, categoryFilter]);
+  }, [leads, effectiveQuery, hasSearchQuery, filterKind, categoryFilter]);
 
   const leadsContent = (
     <div className="space-y-6">
@@ -492,21 +508,42 @@ export function LeadsPage({ onNavigate }: LeadsPageProps) {
                           <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Details</span>
                         </GlassButton>
-                        <GlassButton
-                          size="sm"
-                          variant="primary"
-                          onClick={() =>
-                            onNavigate(
-                              isAuthenticated
-                                ? isBuyerNeed
-                                  ? '/catalog'
-                                  : '/matches'
-                                : '/signup',
-                            )
-                          }
-                        >
-                          <span>Connect</span>
-                        </GlassButton>
+                        {isAuthenticated && sentLeadIds.has(lead.id) ? (
+                          <button
+                            type="button"
+                            disabled
+                            aria-disabled="true"
+                            data-connect-state="sent"
+                            className="lg-connect-sent inline-flex h-8 cursor-not-allowed items-center justify-center gap-1.5 rounded-[var(--lg-radius-sm)] px-2.5 text-xs font-semibold"
+                          >
+                            <CheckCircle2
+                              className="lg-tick-pop h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                            <span>Sent</span>
+                          </button>
+                        ) : sendingLeadId === lead.id ? (
+                          <GlassButton
+                            size="sm"
+                            variant="primary"
+                            disabled
+                            aria-disabled="true"
+                            data-connect-state="sending"
+                            className="cursor-wait!"
+                          >
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                            <span>Sending...</span>
+                          </GlassButton>
+                        ) : (
+                          <GlassButton
+                            size="sm"
+                            variant="primary"
+                            data-connect-state="connect"
+                            onClick={() => handleRequestConnect(lead)}
+                          >
+                            <span>Connect</span>
+                          </GlassButton>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -550,14 +587,78 @@ export function LeadsPage({ onNavigate }: LeadsPageProps) {
     </div>
   );
 
-  const modal = selectedLead ? (
-    <LeadDetailModal
-      lead={selectedLead}
-      isAuthenticated={isAuthenticated}
-      onClose={() => setSelectedLead(null)}
-      onNavigate={onNavigate}
-    />
-  ) : null;
+  const modal = (
+    <>
+      {selectedLead && (
+        <LeadDetailModal
+          lead={selectedLead}
+          isAuthenticated={isAuthenticated}
+          isSent={isAuthenticated && sentLeadIds.has(selectedLead.id)}
+          onClose={() => setSelectedLead(null)}
+          onRequestConnect={handleRequestConnect}
+        />
+      )}
+
+      {confirmConnectLead && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="lead-connect-confirm-title"
+          onClick={() => setConfirmConnectLead(null)}
+        >
+          <div
+            className="lg-glass-elevated lg-animate-fade-up w-full max-w-md space-y-4 p-5 shadow-[var(--lg-shadow-xl)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <h2
+                  id="lead-connect-confirm-title"
+                  className="text-base font-semibold text-[var(--lg-text-primary)]"
+                >
+                  Are you sure you want to connect?
+                </h2>
+                <p className="text-xs leading-relaxed text-[var(--lg-text-secondary)]">
+                  Sending a trade connection request for{' '}
+                  <strong className="font-semibold text-[var(--lg-text-primary)]">
+                    {confirmConnectLead.title}
+                  </strong>{' '}
+                  ({confirmConnectLead.location}).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setConfirmConnectLead(null)}
+                aria-label="Cancel connection confirmation"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--lg-radius-sm)] text-[var(--lg-text-muted)] transition hover:bg-[var(--lg-surface-input)] hover:text-[var(--lg-text-primary)] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <GlassButton
+                size="sm"
+                variant="glass"
+                onClick={() => setConfirmConnectLead(null)}
+              >
+                Cancel
+              </GlassButton>
+              <GlassButton
+                size="sm"
+                variant="primary"
+                className="lg-glass-shine"
+                onClick={() => void handleConfirmConnect()}
+              >
+                Yes, Connect
+              </GlassButton>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
 
   if (isAuthenticated) {
     return (

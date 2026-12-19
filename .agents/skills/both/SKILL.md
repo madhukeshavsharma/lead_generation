@@ -28,7 +28,7 @@ Implement an aligned end-to-end vertical slice across `backend/` and `frontend/`
 
 ## Verification & Living Instructions (Required Before Finishing)
 
-1. **Update `frontend/AGENTS.md` and `backend/AGENTS.md`:** Read both files before starting, and add or update any new UI/backend rules, contracts, or feature instructions introduced by the prompt (plus a concise Changelog entry in each).
+1. **Update `frontend/AGENTS.md`, `backend/AGENTS.md`, and `docs/BACKEND_API_SPEC.md`:** Read both `AGENTS.md` files before starting, and add or update any new UI/backend rules, contracts, or feature instructions introduced by the prompt across `frontend/AGENTS.md`, `backend/AGENTS.md`, and `docs/BACKEND_API_SPEC.md` (including feature section + Changelog).
 2. **Run Both Project Checks:** Run verification independently in **both** projects:
 
 ```bash

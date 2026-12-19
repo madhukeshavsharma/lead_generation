@@ -1,0 +1,597 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-8812-4e0f-9a44-6e7b8a1c9005",
+    "name": "Sofons Backend V1 - V5 Full API",
+    "description": "Complete Postman Collection v2.1 covering ALL 5 backend versions (V1–V5) for Sofons (sofons.tech).\n\nFolders:\n- 1. Health & Readiness (V1)\n- 2. Auth (V1)\n- 3. Profile, Business Details & Docs (V1 + V4)\n- 4. Public Contact Desk (V1)\n- 5. Supplier Catalog / Products (V2)\n- 6. Buyer Catalog / RFQs (V2)\n- 7. Public Trade Leads & Activity Feed (V2)\n- 8. Smart Compatibility Matches (V3)\n- 9. Inquiries, Chat & Contact Unlock (V3 + V4)\n- 10. Viewed Companies & Company Profile (V4)\n- 11. Partner Support Tickets (V4)\n- 12. Real-Time Events, Notifications & Audit Logs (V5)\n- 13. KYC Compliance Verification & Admin Queue (V5)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000", "type": "string" },
+    { "key": "accessToken", "value": "", "type": "string" },
+    { "key": "adminToken", "value": "", "type": "string" },
+    { "key": "userId", "value": "", "type": "string" },
+    { "key": "companyId", "value": "", "type": "string" },
+    { "key": "resetToken", "value": "", "type": "string" },
+    { "key": "docId", "value": "", "type": "string" },
+    { "key": "productId", "value": "", "type": "string" },
+    { "key": "requirementId", "value": "", "type": "string" },
+    { "key": "matchId", "value": "", "type": "string" },
+    { "key": "inquiryId", "value": "", "type": "string" },
+    { "key": "ticketId", "value": "", "type": "string" },
+    { "key": "notificationId", "value": "", "type": "string" },
+    { "key": "testEmail", "value": "aarav.mehta@aurosynth.sofons.tech", "type": "string" },
+    { "key": "testPassword", "value": "Password123", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "1. Health & Readiness (V1)",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/health", "host": ["{{baseUrl}}"], "path": ["api", "v1", "health"] }
+          }
+        },
+        {
+          "name": "Readiness Check (PostgreSQL)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/ready", "host": ["{{baseUrl}}"], "path": ["api", "v1", "ready"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Auth (V1)",
+      "item": [
+        {
+          "name": "Signup",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 201) { const d = pm.response.json(); if (d.accessToken) pm.collectionVariables.set('accessToken', d.accessToken); if (d.user?.id) pm.collectionVariables.set('userId', d.user.id); if (d.user?.companyId) pm.collectionVariables.set('companyId', d.user.companyId); }"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Aarav Mehta\",\n  \"email\": \"{{testEmail}}\",\n  \"companyName\": \"AuroSynth Chemicals & APIs Pvt Ltd\",\n  \"phone\": \"+91 9876543210\",\n  \"password\": \"{{testPassword}}\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/signup", "host": ["{{baseUrl}}"], "path": ["api", "v1", "auth", "signup"] }
+          }
+        },
+        {
+          "name": "Login",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 200) { const d = pm.response.json(); if (d.accessToken) pm.collectionVariables.set('accessToken', d.accessToken); if (d.user?.id) pm.collectionVariables.set('userId', d.user.id); if (d.user?.companyId) pm.collectionVariables.set('companyId', d.user.companyId); }"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "v1", "auth", "login"] }
+          }
+        },
+        {
+          "name": "Refresh Session (Cookie)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 200) { const d = pm.response.json(); if (d.accessToken) pm.collectionVariables.set('accessToken', d.accessToken); }"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/refresh", "host": ["{{baseUrl}}"], "path": ["api", "v1", "auth", "refresh"] }
+          }
+        },
+        {
+          "name": "Forgot Password",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 200) { const d = pm.response.json(); if (d.devResetToken) pm.collectionVariables.set('resetToken', d.devResetToken); }"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{testEmail}}\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/forgot-password", "host": ["{{baseUrl}}"], "path": ["api", "v1", "auth", "forgot-password"] }
+          }
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"NewPassword123\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/reset-password", "host": ["{{baseUrl}}"], "path": ["api", "v1", "auth", "reset-password"] }
+          }
+        },
+        {
+          "name": "Logout",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 204 || pm.response.code === 200) { pm.collectionVariables.set('accessToken', ''); }"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/auth/logout", "host": ["{{baseUrl}}"], "path": ["api", "v1", "auth", "logout"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Profile, Business Details & Docs (V1 + V4)",
+      "item": [
+        {
+          "name": "Get Profile",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/profile", "host": ["{{baseUrl}}"], "path": ["api", "v1", "profile"] }
+          }
+        },
+        {
+          "name": "Update Profile & Business Details",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Aarav Mehta\",\n  \"companyName\": \"AuroSynth Chemicals & APIs Pvt Ltd\",\n  \"phone\": \"+91 9876543210\",\n  \"city\": \"Bengaluru\",\n  \"country\": \"India\",\n  \"bio\": \"WHO-GMP & ISO 9001 certified API & chemical partner.\",\n  \"businessDetails\": {\n    \"tradeRole\": \"Manufacturer & Exporter\",\n    \"legalEntityType\": \"Private Limited\",\n    \"yearEstablished\": \"2016\",\n    \"website\": \"https://aurosynth.sofons.tech\",\n    \"gstVatNumber\": \"29AABCA1234F1Z5\",\n    \"cinRegistrationNo\": \"U24230KA2016PTC091234\",\n    \"iecCode\": \"AAACA1234F\",\n    \"dunsNumber\": \"65-042-8190\",\n    \"drugLicenseNo\": \"Form 25 / KA-API-1048\",\n    \"cdscoReachNumber\": \"CDSCO-API-2026-0881\",\n    \"plantAddress\": \"Plot 42, Peenya Industrial Area Phase II, Bengaluru, India\",\n    \"businessSegments\": [\"Chemical\", \"APIs\", \"Pharma\"],\n    \"certifications\": [\"WHO-GMP\", \"ISO 9001:2015\", \"USDMF\"],\n    \"pharmacopeiaGrades\": [\"USP\", \"EP\", \"BP\", \"IP\"],\n    \"incoterms\": [\"FOB\", \"CIF\", \"DDP\"],\n    \"annualCapacity\": \"120 MT/year\",\n    \"cleanroomStandard\": \"ISO Class 8 Cleanroom\",\n    \"packagingColdChain\": \"25 kg HDPE Drums, 2-8 C Cold-Chain\",\n    \"primaryCasNumbers\": \"134523-03-8, 1115-70-4\",\n    \"documents\": []\n  }\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/profile", "host": ["{{baseUrl}}"], "path": ["api", "v1", "profile"] }
+          }
+        },
+        {
+          "name": "Upload Compliance Document (V4)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 201) { const d = pm.response.json(); if (d.document?.id) pm.collectionVariables.set('docId', d.document.id); }"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"docType\": \"GMP_CERTIFICATE\",\n  \"fileName\": \"AuroSynth_WHO_GMP.pdf\",\n  \"mimeType\": \"application/pdf\",\n  \"sizeBytes\": 2048,\n  \"certificateNumber\": \"WHO-GMP-2026-0419\",\n  \"expiryDate\": \"2028-12-31\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/profile/documents", "host": ["{{baseUrl}}"], "path": ["api", "v1", "profile", "documents"] }
+          }
+        },
+        {
+          "name": "Delete Compliance Document (V4)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/profile/documents/{{docId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "profile", "documents", "{{docId}}"] }
+          }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"{{testPassword}}\",\n  \"newPassword\": \"UpdatedPass456\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/profile/change-password", "host": ["{{baseUrl}}"], "path": ["api", "v1", "profile", "change-password"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Public Contact Desk (V1)",
+      "item": [
+        {
+          "name": "Submit Contact Inquiry",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Dr. Kavita Rao\",\n  \"email\": \"kavita@pharmasupply.com\",\n  \"companyName\": \"PharmaSupply India\",\n  \"phone\": \"+91 9811100000\",\n  \"topic\": \"SALES\",\n  \"message\": \"Interested in enterprise onboarding for WHO-GMP API sourcing.\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/contact", "host": ["{{baseUrl}}"], "path": ["api", "v1", "contact"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Supplier Catalog / Products (V2)",
+      "item": [
+        {
+          "name": "List My Products",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/products", "host": ["{{baseUrl}}"], "path": ["api", "v1", "products"] }
+          }
+        },
+        {
+          "name": "Create Product",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 201) { const d = pm.response.json(); if (d.product?.id) pm.collectionVariables.set('productId', d.product.id); }"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Metformin Hydrochloride API (USP / EP Grade)\",\n  \"sku\": \"API-MET-500\",\n  \"category\": \"APIs\",\n  \"description\": \"WHO-GMP and CEP-certified Metformin HCl white crystalline powder with full COA.\",\n  \"moq\": 500,\n  \"unit\": \"kg\",\n  \"minUnitPrice\": 6.8,\n  \"maxUnitPrice\": 8.4,\n  \"currency\": \"USD\",\n  \"leadTimeDays\": 14,\n  \"originCountry\": \"India\",\n  \"hsCode\": \"2925.29\",\n  \"specs\": [{ \"key\": \"CAS Number\", \"value\": \"1115-70-4\" }],\n  \"status\": \"PUBLISHED\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/products", "host": ["{{baseUrl}}"], "path": ["api", "v1", "products"] }
+          }
+        },
+        {
+          "name": "Update Product",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Metformin Hydrochloride API (USP / EP Grade)\",\n  \"sku\": \"API-MET-500\",\n  \"category\": \"APIs\",\n  \"description\": \"Updated batch availability with 12-day container dispatch.\",\n  \"moq\": 500,\n  \"unit\": \"kg\",\n  \"minUnitPrice\": 6.5,\n  \"maxUnitPrice\": 8.2,\n  \"currency\": \"USD\",\n  \"leadTimeDays\": 12,\n  \"originCountry\": \"India\",\n  \"hsCode\": \"2925.29\",\n  \"specs\": [{ \"key\": \"CAS Number\", \"value\": \"1115-70-4\" }],\n  \"status\": \"PUBLISHED\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/products/{{productId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "products", "{{productId}}"] }
+          }
+        },
+        {
+          "name": "Update Product Status",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"PAUSED\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/products/{{productId}}/status", "host": ["{{baseUrl}}"], "path": ["api", "v1", "products", "{{productId}}", "status"] }
+          }
+        },
+        {
+          "name": "Delete Product",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/products/{{productId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "products", "{{productId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Buyer Catalog / RFQs (V2)",
+      "item": [
+        {
+          "name": "List My Requirements",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/requirements", "host": ["{{baseUrl}}"], "path": ["api", "v1", "requirements"] }
+          }
+        },
+        {
+          "name": "Create Requirement (RFQ)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 201) { const d = pm.response.json(); if (d.requirement?.id) pm.collectionVariables.set('requirementId', d.requirement.id); }"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Atorvastatin Calcium Trihydrate API (EP / USDMF)\",\n  \"referenceCode\": \"RFQ-2026-014\",\n  \"category\": \"APIs\",\n  \"description\": \"Quarterly contract for micronized Atorvastatin Calcium Trihydrate with CEP/USDMF.\",\n  \"requiredQty\": 1200,\n  \"unit\": \"kg\",\n  \"targetUnitPrice\": 112,\n  \"currency\": \"USD\",\n  \"neededBy\": \"2027-01-25\",\n  \"deliveryCountry\": \"Germany\",\n  \"incoterms\": \"CIF\",\n  \"urgency\": \"PRIORITY\",\n  \"requiredSpecs\": [{ \"key\": \"CAS Number\", \"value\": \"344423-98-9\" }],\n  \"status\": \"OPEN\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/requirements", "host": ["{{baseUrl}}"], "path": ["api", "v1", "requirements"] }
+          }
+        },
+        {
+          "name": "Update Requirement",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Atorvastatin Calcium Trihydrate API (EP / USDMF)\",\n  \"referenceCode\": \"RFQ-2026-014\",\n  \"category\": \"APIs\",\n  \"description\": \"Updated annual volume RFQ with CEP LoA required.\",\n  \"requiredQty\": 1500,\n  \"unit\": \"kg\",\n  \"targetUnitPrice\": 108,\n  \"currency\": \"USD\",\n  \"neededBy\": \"2027-02-01\",\n  \"deliveryCountry\": \"Germany\",\n  \"incoterms\": \"CIF\",\n  \"urgency\": \"URGENT\",\n  \"requiredSpecs\": [{ \"key\": \"CAS Number\", \"value\": \"344423-98-9\" }],\n  \"status\": \"OPEN\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/requirements/{{requirementId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "requirements", "{{requirementId}}"] }
+          }
+        },
+        {
+          "name": "Update Requirement Status",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"IN_REVIEW\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/requirements/{{requirementId}}/status", "host": ["{{baseUrl}}"], "path": ["api", "v1", "requirements", "{{requirementId}}", "status"] }
+          }
+        },
+        {
+          "name": "Delete Requirement",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/requirements/{{requirementId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "requirements", "{{requirementId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Public Leads & Activity Feed (V2)",
+      "item": [
+        {
+          "name": "Search Marketplace Leads",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/leads?kind=ALL&category=ALL&q=",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "leads"],
+              "query": [
+                { "key": "kind", "value": "ALL" },
+                { "key": "category", "value": "ALL" },
+                { "key": "q", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Guest Activity Feed",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/activity-feed", "host": ["{{baseUrl}}"], "path": ["api", "v1", "activity-feed"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Smart Compatibility Matches (V3)",
+      "item": [
+        {
+          "name": "List Smart Matches",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 200) { const d = pm.response.json(); if (Array.isArray(d.data) && d.data[0]?.id) pm.collectionVariables.set('matchId', d.data[0].id); }"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/matches", "host": ["{{baseUrl}}"], "path": ["api", "v1", "matches"] }
+          }
+        },
+        {
+          "name": "Update Match Status",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"VIEWED\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/matches/{{matchId}}/status", "host": ["{{baseUrl}}"], "path": ["api", "v1", "matches", "{{matchId}}", "status"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Inquiries, Chat & Contact Unlock (V3 + V4)",
+      "item": [
+        {
+          "name": "List My Inquiries",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 200) { const d = pm.response.json(); if (Array.isArray(d.data) && d.data[0]?.id) pm.collectionVariables.set('inquiryId', d.data[0].id); }"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/inquiries", "host": ["{{baseUrl}}"], "path": ["api", "v1", "inquiries"] }
+          }
+        },
+        {
+          "name": "Create Inquiry (Connect)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 200 || pm.response.code === 201) { const d = pm.response.json(); if (d.data?.id) pm.collectionVariables.set('inquiryId', d.data.id); }"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"leadId\": \"{{matchId}}\",\n  \"sourceType\": \"SMART_MATCH\",\n  \"subject\": \"Metformin Hydrochloride API (USP / EP Grade)\",\n  \"casNumber\": \"1115-70-4\",\n  \"category\": \"APIs\",\n  \"counterpartyUserId\": \"{{userId}}\",\n  \"counterpartyCompanyId\": \"{{companyId}}\",\n  \"counterpartyCompany\": \"RheinPharm Synthesis GmbH\",\n  \"counterpartyContact\": \"Dr. Lukas Weber\",\n  \"counterpartyLocation\": \"Basel, Germany\",\n  \"counterpartyVerified\": true,\n  \"quantityLabel\": \"1,200 kg\",\n  \"incoterms\": \"CIF\",\n  \"initialMessage\": \"Please share WHO-GMP, CEP certificate, and latest batch COA.\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/inquiries", "host": ["{{baseUrl}}"], "path": ["api", "v1", "inquiries"] }
+          }
+        },
+        {
+          "name": "Unlock Contact Details (V4 Credit Deduct)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/inquiries/{{inquiryId}}/unlock-contact", "host": ["{{baseUrl}}"], "path": ["api", "v1", "inquiries", "{{inquiryId}}", "unlock-contact"] }
+          }
+        },
+        {
+          "name": "Send Inquiry Reply",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"body\": \"Confirmed, please share proforma invoice CIF Hamburg.\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/inquiries/{{inquiryId}}/replies", "host": ["{{baseUrl}}"], "path": ["api", "v1", "inquiries", "{{inquiryId}}", "replies"] }
+          }
+        },
+        {
+          "name": "Mark Inquiry Read",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/inquiries/{{inquiryId}}/read", "host": ["{{baseUrl}}"], "path": ["api", "v1", "inquiries", "{{inquiryId}}", "read"] }
+          }
+        },
+        {
+          "name": "Set Inquiry Decision (Triage)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"decision\": \"ACCEPTED\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/inquiries/{{inquiryId}}/decision", "host": ["{{baseUrl}}"], "path": ["api", "v1", "inquiries", "{{inquiryId}}", "decision"] }
+          }
+        },
+        {
+          "name": "Block / Unblock Partner",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"blocked\": true\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/inquiries/{{inquiryId}}/block", "host": ["{{baseUrl}}"], "path": ["api", "v1", "inquiries", "{{inquiryId}}", "block"] }
+          }
+        },
+        {
+          "name": "Report Inquiry Partner",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"FAKE_DOCUMENTATION\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/inquiries/{{inquiryId}}/report", "host": ["{{baseUrl}}"], "path": ["api", "v1", "inquiries", "{{inquiryId}}", "report"] }
+          }
+        },
+        {
+          "name": "Update Deal Status (Irreversible Close/Decline)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"dealStatus\": \"DEAL_CLOSED\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/inquiries/{{inquiryId}}/deal-status", "host": ["{{baseUrl}}"], "path": ["api", "v1", "inquiries", "{{inquiryId}}", "deal-status"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Viewed Companies & Company Profile (V4)",
+      "item": [
+        {
+          "name": "List Unlocked / Viewed Companies",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/companies/unlocked", "host": ["{{baseUrl}}"], "path": ["api", "v1", "companies", "unlocked"] }
+          }
+        },
+        {
+          "name": "Get Dynamic Partner Company Profile",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/companies/{{companyId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "companies", "{{companyId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Partner Support Tickets (V4)",
+      "item": [
+        {
+          "name": "List Support Tickets",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 200) { const d = pm.response.json(); if (Array.isArray(d.data) && d.data[0]?.id) pm.collectionVariables.set('ticketId', d.data[0].id); }"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/support/tickets", "host": ["{{baseUrl}}"], "path": ["api", "v1", "support", "tickets"] }
+          }
+        },
+        {
+          "name": "Create Support Ticket",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 201) { const d = pm.response.json(); if (d.data?.id) pm.collectionVariables.set('ticketId', d.data.id); }"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"category\": \"SUBSCRIPTION_CREDITS\",\n  \"priority\": \"HIGH\",\n  \"subject\": \"Add 50 contact unlock credits for API sourcing\",\n  \"description\": \"Please activate 50 extra contact unlock credits on our workspace subscription.\",\n  \"referenceCode\": \"RFQ-2026-014\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/support/tickets", "host": ["{{baseUrl}}"], "path": ["api", "v1", "support", "tickets"] }
+          }
+        },
+        {
+          "name": "Resolve Support Ticket",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/support/tickets/{{ticketId}}/resolve", "host": ["{{baseUrl}}"], "path": ["api", "v1", "support", "tickets", "{{ticketId}}", "resolve"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Real-Time Events, Notifications & Audit Logs (V5)",
+      "item": [
+        {
+          "name": "Subscribe to Real-Time SSE Stream",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "text/event-stream" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/events", "host": ["{{baseUrl}}"], "path": ["api", "v1", "events"] }
+          }
+        },
+        {
+          "name": "List Notifications",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["if (pm.response.code === 200) { const d = pm.response.json(); if (Array.isArray(d.data) && d.data[0]?.id) pm.collectionVariables.set('notificationId', d.data[0].id); }"] } }],
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/notifications", "host": ["{{baseUrl}}"], "path": ["api", "v1", "notifications"] }
+          }
+        },
+        {
+          "name": "Mark Notification Read",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/notifications/{{notificationId}}/read", "host": ["{{baseUrl}}"], "path": ["api", "v1", "notifications", "{{notificationId}}", "read"] }
+          }
+        },
+        {
+          "name": "Mark All Notifications Read",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/notifications/read-all", "host": ["{{baseUrl}}"], "path": ["api", "v1", "notifications", "read-all"] }
+          }
+        },
+        {
+          "name": "List Immutable Audit Logs",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/audit-logs", "host": ["{{baseUrl}}"], "path": ["api", "v1", "audit-logs"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. KYC Compliance & Admin Verification (V5)",
+      "item": [
+        {
+          "name": "Get Company KYC Status",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/kyc/status", "host": ["{{baseUrl}}"], "path": ["api", "v1", "kyc", "status"] }
+          }
+        },
+        {
+          "name": "Submit Company KYC for Verification",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"notes\": \"Submitted WHO-GMP and Drug License documents for verification.\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/kyc/submit", "host": ["{{baseUrl}}"], "path": ["api", "v1", "kyc", "submit"] }
+          }
+        },
+        {
+          "name": "Admin: List KYC Verification Queue",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/kyc/queue", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "kyc", "queue"] }
+          }
+        },
+        {
+          "name": "Admin: Review Compliance Document",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"VERIFIED\",\n  \"notes\": \"WHO-GMP certificate verified.\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/kyc/documents/{{companyId}}/{{docId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "kyc", "documents", "{{companyId}}", "{{docId}}"] }
+          }
+        },
+        {
+          "name": "Admin: Verify Company Account",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"verified\": true,\n  \"notes\": \"Organization KYC checks complete.\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/kyc/companies/{{companyId}}/verify", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "kyc", "companies", "{{companyId}}", "verify"] }
+          }
+        }
+      ]
+    }
+  ]
+}

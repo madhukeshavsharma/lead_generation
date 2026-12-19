@@ -6,7 +6,7 @@ import type {
   UpsertProductPayload,
 } from '@/shared/contracts/catalog';
 
-const STORAGE_KEY = 'sofons_mock_catalog_v2';
+const STORAGE_KEY = 'sofons_mock_catalog_v3';
 
 function createSeedProducts(): SupplierProduct[] {
   const now = new Date().toISOString();
@@ -15,7 +15,7 @@ function createSeedProducts(): SupplierProduct[] {
       id: 'prd_seed_01',
       title: 'Metformin Hydrochloride API (USP / EP Grade)',
       sku: 'API-MET-500',
-      category: 'Active Pharma Ingredients (APIs)',
+      category: 'APIs',
       description:
         'WHO-GMP and CEP-certified Metformin HCl white crystalline powder with full COA, nitrosamine assessment, and 25 kg HDPE fiber drums.',
       moq: 500,
@@ -39,7 +39,7 @@ function createSeedProducts(): SupplierProduct[] {
       id: 'prd_seed_02',
       title: 'HPLC-Grade Acetonitrile (99.9% Ultra-Low UV)',
       sku: 'SOL-ACN-999',
-      category: 'Industrial Solvents & Reagents',
+      category: 'Chemical',
       description:
         'Ultra-pure gradient HPLC solvent engineered for analytical QC labs and API synthesis, supplied in 200 L UN-approved epoxy-lined drums.',
       moq: 2000,
@@ -62,7 +62,7 @@ function createSeedProducts(): SupplierProduct[] {
       id: 'prd_seed_03',
       title: 'Sitagliptin Phosphate Intermediate (Ketone KSM)',
       sku: 'INT-SIT-486',
-      category: 'Pharma Intermediates & KSMs',
+      category: 'Pharma',
       description:
         'High-purity chiral key starting material manufactured in ISO 9001 & DMF-ready multi-purpose reactors with impurity profile under 0.1%.',
       moq: 100,

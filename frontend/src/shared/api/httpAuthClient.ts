@@ -2,6 +2,7 @@ import type { AuthGateway } from '@/shared/api/authGateway.types';
 import { requestJson, setAccessToken } from '@/shared/api/httpClient';
 import type {
   AuthSessionResponse,
+  BusinessDocument,
   ChangePasswordPayload,
   ForgotPasswordPayload,
   LoginPayload,
@@ -9,6 +10,7 @@ import type {
   ResetPasswordPayload,
   SignupPayload,
   UpdateProfilePayload,
+  UploadProfileDocumentPayload,
   UserProfile,
 } from '@/shared/contracts/auth';
 
@@ -82,6 +84,22 @@ export const httpAuthClient: AuthGateway = {
       auth: true,
     });
     return res.user;
+  },
+
+  async uploadDocument(payload: UploadProfileDocumentPayload): Promise<BusinessDocument> {
+    const res = await requestJson<{ document: BusinessDocument }>('/profile/documents', {
+      method: 'POST',
+      body: payload,
+      auth: true,
+    });
+    return res.document;
+  },
+
+  async deleteDocument(docId: string): Promise<void> {
+    await requestJson<void>(`/profile/documents/${encodeURIComponent(docId)}`, {
+      method: 'DELETE',
+      auth: true,
+    });
   },
 
   async changePassword(payload: ChangePasswordPayload): Promise<MessageResponse> {

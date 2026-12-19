@@ -17,6 +17,7 @@ interface MatchDetailModalProps {
   match: TradeMatch;
   onClose: () => void;
   onStatusChange: (id: string, status: MatchStatus) => Promise<void>;
+  onRequestConnect: (match: TradeMatch) => void;
 }
 
 const statusTone: Record<MatchStatus, 'primary' | 'neutral' | 'success' | 'danger'> = {
@@ -30,6 +31,7 @@ export function MatchDetailModal({
   match,
   onClose,
   onStatusChange,
+  onRequestConnect,
 }: MatchDetailModalProps) {
   const isForBuyer = match.direction === 'FOR_BUYER';
 
@@ -203,17 +205,23 @@ export function MatchDetailModal({
                 variant="primary"
                 className="lg-glass-shine"
                 onClick={() => {
-                  void onStatusChange(match.id, 'CONTACTED').then(onClose);
+                  onClose();
+                  onRequestConnect(match);
                 }}
               >
                 <MessageSquareText className="h-4 w-4" aria-hidden="true" />
-                <span>Mark Contacted</span>
+                <span>Connect</span>
               </GlassButton>
             ) : (
-              <GlassBadge tone="success">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                <span>Contacted</span>
-              </GlassBadge>
+              <button
+                type="button"
+                disabled
+                aria-disabled="true"
+                className="lg-connect-sent inline-flex h-9 cursor-not-allowed items-center justify-center gap-1.5 rounded-[var(--lg-radius-sm)] px-3 text-xs font-semibold"
+              >
+                <CheckCircle2 className="lg-tick-pop h-3.5 w-3.5" aria-hidden="true" />
+                <span>Sent</span>
+              </button>
             )}
           </div>
         </div>

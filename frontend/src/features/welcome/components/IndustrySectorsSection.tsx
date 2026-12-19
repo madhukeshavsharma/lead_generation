@@ -1,12 +1,4 @@
-import {
-  ArrowUpRight,
-  Atom,
-  Droplets,
-  FlaskConical,
-  Microscope,
-  Pill,
-  TestTube2,
-} from 'lucide-react';
+import { ArrowUpRight, Atom, FlaskConical, Pill } from 'lucide-react';
 import { GlassCard } from '@/design-system/primitives/GlassCard';
 import { useRevealOnScroll } from '@/shared/hooks/useRevealOnScroll';
 import { cn } from '@/shared/utils/cn';
@@ -17,34 +9,19 @@ interface IndustrySectorsSectionProps {
 
 const sectors = [
   {
-    name: 'Active Pharma Ingredients (APIs)',
-    summary: 'USP, EP & IP grade APIs with valid USDMF, CEP & COA dossiers',
-    icon: Pill,
-  },
-  {
-    name: 'Pharma Intermediates & KSMs',
-    summary: 'Chiral building blocks, KSMs & custom multi-step synthesis',
-    icon: Atom,
-  },
-  {
-    name: 'Specialty & Fine Chemicals',
-    summary: 'High-purity reagents, catalysts & performance formulations',
+    name: 'Chemical',
+    summary: 'Fine & specialty chemicals, HPLC solvents, process reagents & catalysts',
     icon: FlaskConical,
   },
   {
-    name: 'Excipients & Formulations',
-    summary: 'IPEC-GMP binders, film coatings, capsules & FDF inputs',
-    icon: TestTube2,
+    name: 'APIs',
+    summary: 'USP, EP & IP grade Active Pharmaceutical Ingredients with USDMF & CEP dossiers',
+    icon: Pill,
   },
   {
-    name: 'Industrial Solvents & Reagents',
-    summary: 'HPLC solvents, anhydrous alcohols & bulk process reagents',
-    icon: Droplets,
-  },
-  {
-    name: 'Biotech & Nutraceuticals',
-    summary: 'Fermentation extracts, amino acids, vitamins & bio-actives',
-    icon: Microscope,
+    name: 'Pharma',
+    summary: 'Pharma intermediates, KSMs, IPEC-GMP excipients & formulation inputs',
+    icon: Atom,
   },
 ];
 
@@ -72,7 +49,7 @@ export function IndustrySectorsSection({ onSelectSector }: IndustrySectorsSectio
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {sectors.map((sector) => {
           const Icon = sector.icon;
           return (

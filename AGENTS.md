@@ -11,11 +11,12 @@ description: Root instructions for the Sofons (zcel India LLP) dual-project repo
 
 ## Project Topology
 - `frontend/` and `backend/` are **completely independent, separately deployable projects**. Never introduce root `package.json` workspaces or cross-folder imports between `frontend/` and `backend/`.
-- Master architecture, security, Liquid Glass theme, and 10-version roadmap live in `docs/ARCHITECTURE.md`.
+- Master architecture, security, Liquid Glass theme, and 5-version roadmap live in `docs/ARCHITECTURE.md`.
+- Complete backend API endpoints, Zod request/response payloads, business rules, and DB entity blueprint required by the frontend live in `docs/BACKEND_API_SPEC.md`.
 
 ## Living Instruction Maintenance Rule (Mandatory)
 Whenever a user prompt introduces, modifies, or clarifies a requirement, rule, convention, design token, API contract, or workflow:
-1. **UI changes / instructions** → Add or update the relevant section and changelog entry in `frontend/AGENTS.md`.
+1. **UI changes / instructions** → Add or update the relevant section and changelog entry in `frontend/AGENTS.md`. If the frontend change adds or modifies functionality requiring backend support (new/updated endpoints, request/response fields, validation, or business rules), **also update both the corresponding feature section and the Changelog in `docs/BACKEND_API_SPEC.md`**.
 2. **Backend changes / instructions** → Add or update the relevant section and changelog entry in `backend/AGENTS.md`.
-3. **Full-stack changes (`/both`)** → Update **both** `frontend/AGENTS.md` and `backend/AGENTS.md` (keeping their shared API contracts in sync).
+3. **Full-stack changes (`/both`)** → Update **`frontend/AGENTS.md`**, **`backend/AGENTS.md`**, and **`docs/BACKEND_API_SPEC.md`** (keeping their shared API contracts in sync).
 4. Keep entries concise and non-redundant: update an existing bullet if a rule changes rather than leaving stale/contradictory instructions.

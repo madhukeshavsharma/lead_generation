@@ -21,6 +21,8 @@ export const TradeMatchSchema = z.object({
   status: MatchStatusSchema,
   overallScore: z.number().min(0).max(100),
   category: z.string(),
+  counterpartyUserId: z.string(),
+  counterpartyCompanyId: z.string(),
   counterpartyCompany: z.string(),
   counterpartyLocation: z.string(),
   counterpartyVerified: z.boolean(),

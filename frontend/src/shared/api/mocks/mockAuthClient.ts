@@ -2,6 +2,8 @@ import type { AuthGateway } from '@/shared/api/authGateway.types';
 import { ApiRequestError, setAccessToken } from '@/shared/api/httpClient';
 import type {
   AuthSessionResponse,
+  BusinessDetails,
+  BusinessDocument,
   ChangePasswordPayload,
   ForgotPasswordPayload,
   LoginPayload,
@@ -9,6 +11,7 @@ import type {
   ResetPasswordPayload,
   SignupPayload,
   UpdateProfilePayload,
+  UploadProfileDocumentPayload,
   UserProfile,
 } from '@/shared/contracts/auth';
 
@@ -34,7 +37,50 @@ interface MockDatabase {
   resetTokens: MockResetRecord[];
 }
 
-const STORAGE_KEY = 'sofons_mock_v2_db';
+const STORAGE_KEY = 'sofons_mock_v3_db';
+const ALLOWED_BUSINESS_CATEGORIES = new Set(['Chemical', 'APIs', 'Pharma']);
+
+function normalizeBusinessSegments(segments?: string[]): string[] {
+  if (!segments || segments.length === 0) return [];
+  const next = new Set<string>();
+  for (const item of segments) {
+    if (ALLOWED_BUSINESS_CATEGORIES.has(item)) {
+      next.add(item);
+    } else if (/api/i.test(item)) {
+      next.add('APIs');
+    } else if (/pharma|excipient|biologic|intermediate/i.test(item)) {
+      next.add('Pharma');
+    } else if (/chem|solvent|reagent/i.test(item)) {
+      next.add('Chemical');
+    }
+  }
+  return Array.from(next);
+}
+
+function createEmptyBusinessDetails(): BusinessDetails {
+  return {
+    tradeRole: 'Manufacturer & Exporter',
+    legalEntityType: 'Private Limited',
+    yearEstablished: '',
+    website: '',
+    gstVatNumber: '',
+    cinRegistrationNo: '',
+    iecCode: '',
+    dunsNumber: '',
+    drugLicenseNo: '',
+    cdscoReachNumber: '',
+    plantAddress: '',
+    businessSegments: [],
+    certifications: [],
+    pharmacopeiaGrades: [],
+    incoterms: [],
+    annualCapacity: '',
+    cleanroomStandard: '',
+    packagingColdChain: '',
+    primaryCasNumbers: '',
+    documents: [],
+  };
+}
 
 function createInitialDb(): MockDatabase {
   const now = new Date().toISOString();
@@ -42,6 +88,7 @@ function createInitialDb(): MockDatabase {
     users: [
       {
         id: 'usr_demo_01',
+        companyId: 'cmp_aurosynth_01',
         fullName: 'Aarav Mehta',
         email: 'demo@sofons.tech',
         password: 'Password123',
@@ -51,6 +98,50 @@ function createInitialDb(): MockDatabase {
         country: 'India',
         bio: 'WHO-GMP & ISO 9001 certified API, pharma intermediate, and specialty chemical buyer & supplier.',
         emailVerified: true,
+        businessDetails: {
+          tradeRole: 'Manufacturer & Exporter',
+          legalEntityType: 'Private Limited',
+          yearEstablished: '2016',
+          website: 'https://aurosynth.sofons.tech',
+          gstVatNumber: '29AABCA1234F1Z5',
+          cinRegistrationNo: 'U24230KA2016PTC091234',
+          iecCode: 'AAACA1234F',
+          dunsNumber: '65-042-8190',
+          drugLicenseNo: 'Form 25 / KA-API-1048',
+          cdscoReachNumber: 'CDSCO-API-2026-0881',
+          plantAddress: 'Plot 42, Peenya Industrial Area Phase II, Bengaluru, Karnataka 560058, India',
+          businessSegments: ['Chemical', 'APIs', 'Pharma'],
+          certifications: ['WHO-GMP', 'ISO 9001:2015', 'USDMF', 'REACH Registered'],
+          pharmacopeiaGrades: ['USP', 'EP', 'BP', 'IP'],
+          incoterms: ['FOB', 'CIF', 'DDP'],
+          annualCapacity: '120 MT/year · Kg to Multi-Ton',
+          cleanroomStandard: 'ISO Class 8 Cleanroom · SS316 & Glass-Lined Reactors',
+          packagingColdChain: '25 kg HDPE & Fiber Drums, Amber Glass, 2-8 C Cold-Chain',
+          primaryCasNumbers:
+            '134523-03-8 (Atorvastatin Calcium), 1115-70-4 (Metformin HCl), 67-68-5 (DMSO)',
+          documents: [
+            {
+              id: 'doc_seed_gmp',
+              docType: 'GMP_CERTIFICATE',
+              fileName: 'AuroSynth_WHO_GMP_Certificate.pdf',
+              mimeType: 'application/pdf',
+              sizeBytes: 248320,
+              certificateNumber: 'WHO-GMP/KA/2026/0419',
+              expiryDate: '2028-03-31',
+              uploadedAt: now,
+            },
+            {
+              id: 'doc_seed_coa',
+              docType: 'COA',
+              fileName: 'Atorvastatin_API_Sample_COA.pdf',
+              mimeType: 'application/pdf',
+              sizeBytes: 112640,
+              certificateNumber: 'COA-2026-089',
+              expiryDate: '2027-06-30',
+              uploadedAt: now,
+            },
+          ],
+        },
         createdAt: now,
         updatedAt: now,
       },
@@ -68,7 +159,20 @@ function readDb(): MockDatabase {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
       return seeded;
     }
-    return JSON.parse(raw) as MockDatabase;
+    const parsed = JSON.parse(raw) as MockDatabase;
+    return {
+      ...parsed,
+      users: parsed.users.map((u) => ({
+        ...u,
+        companyId: u.companyId ?? `cmp_${u.id.replace(/^usr_/, '')}`,
+        businessDetails: u.businessDetails
+          ? {
+              ...u.businessDetails,
+              businessSegments: normalizeBusinessSegments(u.businessDetails.businessSegments),
+            }
+          : createEmptyBusinessDetails(),
+      })),
+    };
   } catch {
     return createInitialDb();
   }
@@ -111,6 +215,7 @@ export const mockAuthClient: AuthGateway = {
     const now = new Date().toISOString();
     const newRecord: MockUserRecord = {
       id: `usr_${Date.now().toString(36)}`,
+      companyId: `cmp_${Date.now().toString(36)}`,
       fullName: payload.fullName,
       email: normalizedEmail,
       password: payload.password,
@@ -120,6 +225,7 @@ export const mockAuthClient: AuthGateway = {
       country: 'India',
       bio: null,
       emailVerified: false,
+      businessDetails: createEmptyBusinessDetails(),
       createdAt: now,
       updatedAt: now,
     };
@@ -249,10 +355,80 @@ export const mockAuthClient: AuthGateway = {
     if (payload.city !== undefined) user.city = payload.city || null;
     if (payload.country !== undefined) user.country = payload.country || null;
     if (payload.bio !== undefined) user.bio = payload.bio || null;
+    if (payload.businessDetails !== undefined) user.businessDetails = payload.businessDetails;
     user.updatedAt = new Date().toISOString();
 
     writeDb(db);
     return toPublicUser(user);
+  },
+
+  async uploadDocument(payload: UploadProfileDocumentPayload): Promise<BusinessDocument> {
+    await delay(180);
+    const db = readDb();
+    const user = db.users.find((u) => u.id === db.activeUserId);
+    if (!user) {
+      throwProblem(401, 'UNAUTHORIZED', 'Session expired. Please sign in again.');
+    }
+
+    const doc: BusinessDocument = {
+      id: payload.id ?? `doc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+      docType: payload.docType,
+      fileName: payload.fileName,
+      mimeType: payload.mimeType || 'application/octet-stream',
+      sizeBytes: payload.sizeBytes,
+      certificateNumber: payload.certificateNumber ?? '',
+      expiryDate: payload.expiryDate ?? '',
+      uploadedAt: new Date().toISOString(),
+      ...(payload.dataUrl ? { dataUrl: payload.dataUrl } : {}),
+    };
+
+    const existing = user.businessDetails ?? {
+      tradeRole: 'Manufacturer & Exporter',
+      legalEntityType: 'Private Limited',
+      yearEstablished: '',
+      website: '',
+      gstVatNumber: '',
+      cinRegistrationNo: '',
+      iecCode: '',
+      dunsNumber: '',
+      drugLicenseNo: '',
+      cdscoReachNumber: '',
+      plantAddress: '',
+      businessSegments: [],
+      certifications: [],
+      pharmacopeiaGrades: [],
+      incoterms: [],
+      annualCapacity: '',
+      cleanroomStandard: '',
+      packagingColdChain: '',
+      primaryCasNumbers: '',
+      documents: [],
+    };
+
+    user.businessDetails = {
+      ...existing,
+      documents: [doc, ...existing.documents],
+    };
+    user.updatedAt = new Date().toISOString();
+    writeDb(db);
+    return doc;
+  },
+
+  async deleteDocument(docId: string): Promise<void> {
+    await delay(140);
+    const db = readDb();
+    const user = db.users.find((u) => u.id === db.activeUserId);
+    if (!user) {
+      throwProblem(401, 'UNAUTHORIZED', 'Session expired. Please sign in again.');
+    }
+    if (user.businessDetails) {
+      user.businessDetails = {
+        ...user.businessDetails,
+        documents: user.businessDetails.documents.filter((doc) => doc.id !== docId),
+      };
+      user.updatedAt = new Date().toISOString();
+      writeDb(db);
+    }
   },
 
   async changePassword(payload: ChangePasswordPayload): Promise<MessageResponse> {

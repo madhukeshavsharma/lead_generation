@@ -1,10 +1,9 @@
 import {
-  Box,
   ChevronDown,
+  LifeBuoy,
   LogOut,
+  MessageSquareText,
   Settings,
-  ShoppingBag,
-  Sparkles,
   UserCircle2,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -122,31 +121,14 @@ export function UserMenuDropdown({ onNavigate }: UserMenuDropdownProps) {
             <button
               type="button"
               role="menuitem"
-              onClick={() => handleNavigate('/catalog')}
+              onClick={() => handleNavigate('/inquiries')}
               className="flex w-full cursor-pointer items-center gap-2.5 rounded-[var(--lg-radius-sm)] px-3 py-2 text-xs font-medium text-[var(--lg-text-primary)] transition-colors hover:bg-[var(--lg-surface-input)]"
             >
-              <Box className="h-4 w-4 text-[var(--lg-accent-supplier)]" aria-hidden="true" />
-              <span>Supplier Catalog</span>
-            </button>
-
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => handleNavigate('/buyer-catalog')}
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-[var(--lg-radius-sm)] px-3 py-2 text-xs font-medium text-[var(--lg-text-primary)] transition-colors hover:bg-[var(--lg-surface-input)]"
-            >
-              <ShoppingBag className="h-4 w-4 text-[var(--lg-accent-buyer)]" aria-hidden="true" />
-              <span>Buyer Catalog</span>
-            </button>
-
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => handleNavigate('/matches')}
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-[var(--lg-radius-sm)] px-3 py-2 text-xs font-medium text-[var(--lg-text-primary)] transition-colors hover:bg-[var(--lg-surface-input)]"
-            >
-              <Sparkles className="h-4 w-4 text-[var(--lg-accent-primary)]" aria-hidden="true" />
-              <span>Smart Matches</span>
+              <MessageSquareText
+                className="h-4 w-4 text-[var(--lg-status-success)]"
+                aria-hidden="true"
+              />
+              <span>Inquiries</span>
             </button>
 
             <button
@@ -157,6 +139,16 @@ export function UserMenuDropdown({ onNavigate }: UserMenuDropdownProps) {
             >
               <Settings className="h-4 w-4 text-[var(--lg-accent-supplier)]" aria-hidden="true" />
               <span>Settings</span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => handleNavigate('/support')}
+              className="flex w-full cursor-pointer items-center gap-2.5 rounded-[var(--lg-radius-sm)] px-3 py-2 text-xs font-medium text-[var(--lg-text-primary)] transition-colors hover:bg-[var(--lg-surface-input)]"
+            >
+              <LifeBuoy className="h-4 w-4 text-[var(--lg-accent-buyer)]" aria-hidden="true" />
+              <span>Support</span>
             </button>
           </div>
 

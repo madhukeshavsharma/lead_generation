@@ -4,17 +4,22 @@ import { GlassCard } from '@/design-system/primitives/GlassCard';
 import { AuthModal, type AuthModalMode } from '@/features/auth/AuthModal';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage';
+import { GuestExploreModal } from '@/features/auth/GuestExploreModal';
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage';
 import { useAuth } from '@/features/auth/useAuth';
 import { BuyerCatalogPage } from '@/features/buyerCatalog/BuyerCatalogPage';
 import { SupplierCatalogPage } from '@/features/catalog/SupplierCatalogPage';
+import { CompanyProfilePage } from '@/features/companies/CompanyProfilePage';
+import { UnlockedCompaniesPage } from '@/features/companies/UnlockedCompaniesPage';
 import { ContactPage } from '@/features/contact/ContactPage';
 import { NotFoundPage } from '@/features/errors/NotFoundPage';
+import { InquiriesPage } from '@/features/inquiries/InquiriesPage';
 import { LeadsPage } from '@/features/leads/LeadsPage';
 import { LegalPage } from '@/features/legal/LegalPage';
 import { SmartMatchesPage } from '@/features/matches/SmartMatchesPage';
 import { ProfilePage } from '@/features/profile/ProfilePage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
+import { SupportPage } from '@/features/support/SupportPage';
 import { WelcomePage } from '@/features/welcome/WelcomePage';
 import { GuestActivityToast } from '@/shared/components/GuestActivityToast';
 
@@ -23,13 +28,23 @@ interface RouteLocation {
   search: string;
 }
 
+const GUEST_NUDGE_DELAY_MS = 15_000;
+const GUEST_NUDGE_STORAGE_KEY = 'sofons_guest_signup_prompt_dismissed';
+
 const PROTECTED_ROUTES = new Set([
   '/profile',
   '/catalog',
   '/buyer-catalog',
   '/matches',
+  '/inquiries',
+  '/companies',
   '/settings',
+  '/support',
 ]);
+
+function isProtectedPath(pathname: string): boolean {
+  return PROTECTED_ROUTES.has(pathname) || pathname.startsWith('/companies/');
+}
 
 function getLocationSnapshot(): RouteLocation {
   return {
@@ -42,7 +57,15 @@ function AppRoutes() {
   const { user, isLoading, isAuthenticated } = useAuth();
   const [location, setLocation] = useState<RouteLocation>(getLocationSnapshot);
   const [authModalMode, setAuthModalMode] = useState<AuthModalMode | null>(null);
+  const [showGuestExploreModal, setShowGuestExploreModal] = useState(false);
   const [postAuthRoute, setPostAuthRoute] = useState<string>('/profile');
+  const [guestPromptDismissed, setGuestPromptDismissed] = useState<boolean>(() => {
+    try {
+      return window.sessionStorage.getItem(GUEST_NUDGE_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     const handlePopState = () => {
@@ -72,7 +95,7 @@ function AppRoutes() {
         }
         const current = window.location.pathname || '/';
         if (
-          PROTECTED_ROUTES.has(current) ||
+          isProtectedPath(current) ||
           current === '/forgot-password' ||
           current === '/reset-password' ||
           current === '/login' ||
@@ -85,22 +108,63 @@ function AppRoutes() {
         } else {
           setPostAuthRoute('/profile');
         }
+        setShowGuestExploreModal(false);
         setAuthModalMode(url.pathname === '/signup' ? 'signup' : 'login');
         return;
       }
 
-      if (PROTECTED_ROUTES.has(url.pathname) && !isAuthenticated) {
+      if (isProtectedPath(url.pathname) && !isAuthenticated) {
         setPostAuthRoute(url.pathname);
         commitRoute(url.pathname, url.search);
+        setShowGuestExploreModal(false);
         setAuthModalMode('login');
         return;
       }
 
+      setShowGuestExploreModal(false);
       setAuthModalMode(null);
       commitRoute(url.pathname, url.search);
     },
     [commitRoute, isAuthenticated],
   );
+
+  const { pathname, search } = location;
+  const routeRequiresAuth = !isAuthenticated && isProtectedPath(pathname);
+  const isDirectAuthUrl = !isAuthenticated && (pathname === '/login' || pathname === '/signup');
+  const activeAuthMode: AuthModalMode | null = isAuthenticated
+    ? null
+    : (authModalMode ??
+      (isDirectAuthUrl ? (pathname === '/signup' ? 'signup' : 'login') : routeRequiresAuth ? 'login' : null));
+
+  useEffect(() => {
+    const isRecoveryRoute = pathname === '/forgot-password' || pathname === '/reset-password';
+    if (
+      isLoading ||
+      isAuthenticated ||
+      activeAuthMode !== null ||
+      showGuestExploreModal ||
+      guestPromptDismissed ||
+      isRecoveryRoute
+    ) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setShowGuestExploreModal(true);
+    }, GUEST_NUDGE_DELAY_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [activeAuthMode, guestPromptDismissed, isAuthenticated, isLoading, pathname, showGuestExploreModal]);
+
+  const markGuestPromptDismissed = () => {
+    setShowGuestExploreModal(false);
+    setGuestPromptDismissed(true);
+    try {
+      window.sessionStorage.setItem(GUEST_NUDGE_STORAGE_KEY, '1');
+    } catch {
+      // Ignore storage restrictions
+    }
+  };
 
   if (isLoading) {
     return (
@@ -112,14 +176,6 @@ function AppRoutes() {
     );
   }
 
-  const { pathname, search } = location;
-  const routeRequiresAuth = !isAuthenticated && PROTECTED_ROUTES.has(pathname);
-  const isDirectAuthUrl = !isAuthenticated && (pathname === '/login' || pathname === '/signup');
-  const activeAuthMode: AuthModalMode | null = isAuthenticated
-    ? null
-    : (authModalMode ??
-      (isDirectAuthUrl ? (pathname === '/signup' ? 'signup' : 'login') : routeRequiresAuth ? 'login' : null));
-
   const handleCloseAuthModal = () => {
     setAuthModalMode(null);
     setPostAuthRoute('/profile');
@@ -130,6 +186,7 @@ function AppRoutes() {
 
   const handleAuthSuccess = () => {
     const target = routeRequiresAuth ? pathname : postAuthRoute;
+    setShowGuestExploreModal(false);
     setAuthModalMode(null);
     setPostAuthRoute('/profile');
     commitRoute(target);
@@ -197,11 +254,40 @@ function AppRoutes() {
       return <SmartMatchesPage onNavigate={navigate} />;
     }
 
+    if (pathname === '/inquiries') {
+      if (!isAuthenticated || !user) {
+        return <WelcomePage onNavigate={navigate} />;
+      }
+      return <InquiriesPage onNavigate={navigate} />;
+    }
+
     if (pathname === '/settings') {
       if (!isAuthenticated || !user) {
         return <WelcomePage onNavigate={navigate} />;
       }
       return <SettingsPage onNavigate={navigate} />;
+    }
+
+    if (pathname === '/support') {
+      if (!isAuthenticated || !user) {
+        return <WelcomePage onNavigate={navigate} />;
+      }
+      return <SupportPage onNavigate={navigate} />;
+    }
+
+    if (pathname === '/companies') {
+      if (!isAuthenticated || !user) {
+        return <WelcomePage onNavigate={navigate} />;
+      }
+      return <UnlockedCompaniesPage onNavigate={navigate} />;
+    }
+
+    if (pathname.startsWith('/companies/')) {
+      const companyId = decodeURIComponent(pathname.slice('/companies/'.length));
+      if (!isAuthenticated || !user) {
+        return <WelcomePage onNavigate={navigate} />;
+      }
+      return <CompanyProfilePage companyId={companyId} onNavigate={navigate} />;
     }
 
     return (
@@ -233,7 +319,22 @@ function AppRoutes() {
           }}
         />
       )}
-      {!isAuthenticated && !activeAuthMode && <GuestActivityToast onNavigate={navigate} />}
+      {!isAuthenticated && !activeAuthMode && showGuestExploreModal && (
+        <GuestExploreModal
+          onClose={markGuestPromptDismissed}
+          onSignup={() => {
+            markGuestPromptDismissed();
+            setAuthModalMode('signup');
+          }}
+          onLogin={() => {
+            markGuestPromptDismissed();
+            setAuthModalMode('login');
+          }}
+        />
+      )}
+      {!isAuthenticated && !activeAuthMode && !showGuestExploreModal && (
+        <GuestActivityToast onNavigate={navigate} />
+      )}
     </>
   );
 }

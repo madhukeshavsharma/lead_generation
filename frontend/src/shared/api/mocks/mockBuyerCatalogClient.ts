@@ -6,7 +6,7 @@ import type {
   UpsertRequirementPayload,
 } from '@/shared/contracts/buyerCatalog';
 
-const STORAGE_KEY = 'sofons_mock_buyer_catalog_v2';
+const STORAGE_KEY = 'sofons_mock_buyer_catalog_v3';
 
 function createSeedRequirements(): BuyerRequirement[] {
   const now = new Date().toISOString();
@@ -15,7 +15,7 @@ function createSeedRequirements(): BuyerRequirement[] {
       id: 'req_seed_01',
       title: 'Atorvastatin Calcium Trihydrate API (EP / USDMF)',
       referenceCode: 'RFQ-2026-014',
-      category: 'Active Pharma Ingredients (APIs)',
+      category: 'APIs',
       description:
         'Quarterly supply contract for micronized Atorvastatin Calcium Trihydrate with valid CEP/USDMF, stability data, and full COA.',
       requiredQty: 1200,
@@ -38,7 +38,7 @@ function createSeedRequirements(): BuyerRequirement[] {
       id: 'req_seed_02',
       title: 'Pharma-Grade Isopropyl Alcohol (IPA 99.9% IP/USP)',
       referenceCode: 'RFQ-2026-019',
-      category: 'Industrial Solvents & Reagents',
+      category: 'Chemical',
       description:
         'Low-residue pharma-grade IPA in 160 kg sealed UN-certified HDPE drums with batch COA for cleanroom & API crystallization.',
       requiredQty: 40,
@@ -61,7 +61,7 @@ function createSeedRequirements(): BuyerRequirement[] {
       id: 'req_seed_03',
       title: 'Microcrystalline Cellulose (MCC PH-102 Excipient)',
       referenceCode: 'RFQ-2026-022',
-      category: 'Excipients & Formulations',
+      category: 'Pharma',
       description:
         'Directly compressible pharmaceutical-grade MCC PH-102 powder in 25 kg multi-wall lined bags; EXCiPACT or IPEC-GMP preferred.',
       requiredQty: 10,

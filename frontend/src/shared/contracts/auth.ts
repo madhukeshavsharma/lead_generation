@@ -1,7 +1,45 @@
 import { z } from 'zod';
 
+export const BusinessDocumentSchema = z.object({
+  id: z.string(),
+  docType: z.string().trim().min(1),
+  fileName: z.string().trim().min(1).max(160),
+  mimeType: z.string().trim().max(120),
+  sizeBytes: z.number().nonnegative(),
+  certificateNumber: z.string().trim().max(80).default(''),
+  expiryDate: z.string().trim().max(40).default(''),
+  uploadedAt: z.string(),
+  dataUrl: z.string().max(520000).optional(),
+});
+export type BusinessDocument = z.infer<typeof BusinessDocumentSchema>;
+
+export const BusinessDetailsSchema = z.object({
+  tradeRole: z.string().trim().max(80).default('Manufacturer & Exporter'),
+  legalEntityType: z.string().trim().max(80).default('Private Limited'),
+  yearEstablished: z.string().trim().max(10).default(''),
+  website: z.string().trim().max(160).default(''),
+  gstVatNumber: z.string().trim().max(60).default(''),
+  cinRegistrationNo: z.string().trim().max(60).default(''),
+  iecCode: z.string().trim().max(60).default(''),
+  dunsNumber: z.string().trim().max(40).default(''),
+  drugLicenseNo: z.string().trim().max(80).default(''),
+  cdscoReachNumber: z.string().trim().max(80).default(''),
+  plantAddress: z.string().trim().max(300).default(''),
+  businessSegments: z.array(z.string().trim().max(80)).default([]),
+  certifications: z.array(z.string().trim().max(80)).default([]),
+  pharmacopeiaGrades: z.array(z.string().trim().max(40)).default([]),
+  incoterms: z.array(z.string().trim().max(40)).default([]),
+  annualCapacity: z.string().trim().max(120).default(''),
+  cleanroomStandard: z.string().trim().max(120).default(''),
+  packagingColdChain: z.string().trim().max(180).default(''),
+  primaryCasNumbers: z.string().trim().max(400).default(''),
+  documents: z.array(BusinessDocumentSchema).default([]),
+});
+export type BusinessDetails = z.infer<typeof BusinessDetailsSchema>;
+
 export const UserProfileSchema = z.object({
   id: z.string(),
+  companyId: z.string(),
   fullName: z.string().min(2),
   email: z.string().email(),
   phone: z.string().nullable(),
@@ -10,6 +48,7 @@ export const UserProfileSchema = z.object({
   country: z.string().nullable(),
   bio: z.string().nullable(),
   emailVerified: z.boolean(),
+  businessDetails: BusinessDetailsSchema.optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -78,6 +117,7 @@ export const UpdateProfileRequestSchema = z.object({
   city: z.string().trim().max(80).nullable().optional(),
   country: z.string().trim().max(80).nullable().optional(),
   bio: z.string().trim().max(500).nullable().optional(),
+  businessDetails: BusinessDetailsSchema.optional(),
 });
 export type UpdateProfilePayload = z.infer<typeof UpdateProfileRequestSchema>;
 
@@ -101,6 +141,18 @@ export interface AuthSessionResponse {
   accessToken: string;
   user: UserProfile;
 }
+
+export const UploadProfileDocumentSchema = z.object({
+  id: z.string().trim().min(1).max(64).optional(),
+  docType: z.string().trim().min(1, 'Document type is required').max(60),
+  fileName: z.string().trim().min(1, 'File name is required').max(160),
+  mimeType: z.string().trim().max(120).default('application/octet-stream'),
+  sizeBytes: z.number().int().min(1).max(5 * 1024 * 1024, 'Document must be 5 MB or smaller'),
+  certificateNumber: z.string().trim().max(80).optional().default(''),
+  expiryDate: z.string().trim().max(40).optional().default(''),
+  dataUrl: z.string().max(520000).optional(),
+});
+export type UploadProfileDocumentPayload = z.infer<typeof UploadProfileDocumentSchema>;
 
 export interface MessageResponse {
   message: string;

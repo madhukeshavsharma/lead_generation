@@ -1,5 +1,6 @@
 import type {
   AuthSessionResponse,
+  BusinessDocument,
   ChangePasswordPayload,
   ForgotPasswordPayload,
   LoginPayload,
@@ -7,6 +8,7 @@ import type {
   ResetPasswordPayload,
   SignupPayload,
   UpdateProfilePayload,
+  UploadProfileDocumentPayload,
   UserProfile,
 } from '@/shared/contracts/auth';
 
@@ -19,5 +21,7 @@ export interface AuthGateway {
   resetPassword(payload: ResetPasswordPayload): Promise<MessageResponse>;
   getProfile(): Promise<UserProfile>;
   updateProfile(payload: UpdateProfilePayload): Promise<UserProfile>;
+  uploadDocument(payload: UploadProfileDocumentPayload): Promise<BusinessDocument>;
+  deleteDocument(docId: string): Promise<void>;
   changePassword(payload: ChangePasswordPayload): Promise<MessageResponse>;
 }

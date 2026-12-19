@@ -2,6 +2,7 @@ import {
   ArrowRight,
   Building2,
   CalendarClock,
+  CheckCircle2,
   FlaskConical,
   MapPin,
   PackageCheck,
@@ -11,35 +12,24 @@ import {
 } from 'lucide-react';
 import { GlassBadge } from '@/design-system/primitives/GlassBadge';
 import { GlassButton } from '@/design-system/primitives/GlassButton';
+import type { TradeLeadItem } from '@/shared/contracts/leads';
 
-export interface TradeLeadItem {
-  id: string;
-  kind: 'BUYER_NEED' | 'SUPPLIER_OFFER';
-  title: string;
-  category: string;
-  casNumber: string;
-  gradeOrFiling: string;
-  quantityLabel: string;
-  location: string;
-  incoterms: string;
-  timeline: string;
-  verified: boolean;
-  summary: string;
-  highlights: string[];
-}
+export type { TradeLeadItem };
 
 interface LeadDetailModalProps {
   lead: TradeLeadItem;
   isAuthenticated: boolean;
+  isSent?: boolean;
   onClose: () => void;
-  onNavigate: (to: string) => void;
+  onRequestConnect: (lead: TradeLeadItem) => void;
 }
 
 export function LeadDetailModal({
   lead,
   isAuthenticated,
+  isSent = false,
   onClose,
-  onNavigate,
+  onRequestConnect,
 }: LeadDetailModalProps) {
   const isBuyerNeed = lead.kind === 'BUYER_NEED';
 
@@ -149,32 +139,40 @@ export function LeadDetailModal({
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--lg-border-subtle)] pt-4">
           <p className="text-xs text-[var(--lg-text-muted)]">
-            {isAuthenticated
-              ? 'Open your workspace to submit an offer or review smart matches.'
-              : 'Sign in or create a free Sofons account to respond directly.'}
+            {isSent
+              ? 'Connection request sent to this trade partner.'
+              : isAuthenticated
+                ? 'Confirm to send a verified connection request to this partner.'
+                : 'Sign in or create a free Sofons account to respond directly.'}
           </p>
           <div className="flex items-center gap-2">
             <GlassButton size="sm" variant="ghost" onClick={onClose}>
               Close
             </GlassButton>
-            <GlassButton
-              size="sm"
-              variant="primary"
-              className="lg-glass-shine"
-              onClick={() => {
-                onClose();
-                onNavigate(isAuthenticated ? (isBuyerNeed ? '/catalog' : '/matches') : '/signup');
-              }}
-            >
-              <span>
-                {isAuthenticated
-                  ? isBuyerNeed
-                    ? 'Respond from Catalog'
-                    : 'Open Smart Matches'
-                  : 'Connect on Sofons'}
-              </span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </GlassButton>
+            {isSent ? (
+              <button
+                type="button"
+                disabled
+                aria-disabled="true"
+                className="lg-connect-sent inline-flex h-8 cursor-not-allowed items-center justify-center gap-1.5 rounded-[var(--lg-radius-sm)] px-2.5 text-xs font-semibold"
+              >
+                <CheckCircle2 className="lg-tick-pop h-3.5 w-3.5" aria-hidden="true" />
+                <span>Sent</span>
+              </button>
+            ) : (
+              <GlassButton
+                size="sm"
+                variant="primary"
+                className="lg-glass-shine"
+                onClick={() => {
+                  onClose();
+                  onRequestConnect(lead);
+                }}
+              >
+                <span>{isAuthenticated ? 'Connect' : 'Connect on Sofons'}</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </GlassButton>
+            )}
           </div>
         </div>
       </div>

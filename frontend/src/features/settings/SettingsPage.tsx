@@ -13,6 +13,7 @@ import { useTheme } from '@/design-system/useTheme';
 import { useAuth } from '@/features/auth/useAuth';
 import { authGateway } from '@/shared/api/authGateway';
 import { ApiRequestError } from '@/shared/api/httpClient';
+import { AuditLogsCard } from '@/features/settings/AuditLogsCard';
 import { WorkspaceShell } from '@/shared/components/WorkspaceShell';
 import { ChangePasswordRequestSchema } from '@/shared/contracts/auth';
 import { cn } from '@/shared/utils/cn';
@@ -185,6 +186,9 @@ export function SettingsPage({ onNavigate }: SettingsPageProps) {
               </div>
             </form>
           </GlassCard>
+
+          {/* Compliance & Security Audit Logs */}
+          <AuditLogsCard />
       </div>
     </WorkspaceShell>
   );

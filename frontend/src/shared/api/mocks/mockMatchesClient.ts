@@ -2,7 +2,7 @@ import type { MatchesGateway } from '@/shared/api/httpMatchesClient';
 import { ApiRequestError } from '@/shared/api/httpClient';
 import type { MatchStatus, TradeMatch } from '@/shared/contracts/matches';
 
-const STORAGE_KEY = 'sofons_mock_matches_v2';
+const STORAGE_KEY = 'sofons_mock_matches_v4';
 
 function createSeedMatches(): TradeMatch[] {
   const now = new Date().toISOString();
@@ -12,7 +12,9 @@ function createSeedMatches(): TradeMatch[] {
       direction: 'FOR_BUYER',
       status: 'NEW',
       overallScore: 96,
-      category: 'Active Pharma Ingredients (APIs)',
+      category: 'APIs',
+      counterpartyUserId: 'usr_rheinpharm_02',
+      counterpartyCompanyId: 'cmp_rheinpharm_02',
       counterpartyCompany: 'RheinPharm Synthesis GmbH',
       counterpartyLocation: 'Basel / Lörrach, Germany',
       counterpartyVerified: true,
@@ -56,7 +58,9 @@ function createSeedMatches(): TradeMatch[] {
       direction: 'FOR_SUPPLIER',
       status: 'NEW',
       overallScore: 93,
-      category: 'Active Pharma Ingredients (APIs)',
+      category: 'APIs',
+      counterpartyUserId: 'usr_nordic_03',
+      counterpartyCompanyId: 'cmp_nordic_03',
       counterpartyCompany: 'Nordic BioFormulations AB',
       counterpartyLocation: 'Uppsala, Sweden',
       counterpartyVerified: true,
@@ -100,7 +104,9 @@ function createSeedMatches(): TradeMatch[] {
       direction: 'FOR_SUPPLIER',
       status: 'VIEWED',
       overallScore: 89,
-      category: 'Industrial Solvents & Reagents',
+      category: 'Chemical',
+      counterpartyUserId: 'usr_gulfmed_05',
+      counterpartyCompanyId: 'cmp_gulfmed_05',
       counterpartyCompany: 'GulfMed Analytical & Labs LLC',
       counterpartyLocation: 'Dubai, UAE',
       counterpartyVerified: false,
@@ -144,7 +150,9 @@ function createSeedMatches(): TradeMatch[] {
       direction: 'FOR_BUYER',
       status: 'CONTACTED',
       overallScore: 91,
-      category: 'Industrial Solvents & Reagents',
+      category: 'Chemical',
+      counterpartyUserId: 'usr_ankleshwar_04',
+      counterpartyCompanyId: 'cmp_ankleshwar_04',
       counterpartyCompany: 'Ankleshwar PureChem Industries',
       counterpartyLocation: 'Ankleshwar, Gujarat, India',
       counterpartyVerified: true,

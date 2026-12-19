@@ -1,20 +1,10 @@
 import { ArrowRight, CheckCircle2, PackageCheck, ShoppingBag, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { leadsGateway } from '@/shared/api/leadsGateway';
+import type { ActivityFeedEvent, ActivityKind } from '@/shared/contracts/leads';
 import { cn } from '@/shared/utils/cn';
 
-type ActivityKind = 'DEAL_CLOSED' | 'BUYER_LEAD' | 'SUPPLIER_LEAD';
-
-interface GuestActivityEvent {
-  id: string;
-  kind: ActivityKind;
-  badge: string;
-  title: string;
-  detail: string;
-  timeAgo: string;
-  targetRoute: string;
-}
-
-const activityFeed: GuestActivityEvent[] = [
+const fallbackActivityFeed: ActivityFeedEvent[] = [
   {
     id: 'act-1',
     kind: 'DEAL_CLOSED',
@@ -22,51 +12,6 @@ const activityFeed: GuestActivityEvent[] = [
     title: '1,500 kg Metformin HCl API (USP/EP)',
     detail: 'Hyderabad → Hamburg · CIF · WHO-GMP verified batch',
     timeAgo: 'Just now',
-    targetRoute: '/leads',
-  },
-  {
-    id: 'act-2',
-    kind: 'BUYER_LEAD',
-    badge: 'New Buying Lead Posted',
-    title: 'Atorvastatin Calcium API (1,200 kg)',
-    detail: 'Basel, Germany · EP / USDMF · CEP LoA required',
-    timeAgo: '2m ago',
-    targetRoute: '/leads',
-  },
-  {
-    id: 'act-3',
-    kind: 'SUPPLIER_LEAD',
-    badge: 'New Supplier Lead Posted',
-    title: 'Sitagliptin Phosphate Intermediate (KSM)',
-    detail: 'MOQ 100 kg · Chiral purity ≥99.6% ee · DMF ready',
-    timeAgo: '4m ago',
-    targetRoute: '/leads',
-  },
-  {
-    id: 'act-4',
-    kind: 'DEAL_CLOSED',
-    badge: 'Deal Closed',
-    title: '4,000 L HPLC-Grade Acetonitrile (99.9%)',
-    detail: 'Ankleshwar → Dubai · UN Class 3 drum shipment',
-    timeAgo: '7m ago',
-    targetRoute: '/leads',
-  },
-  {
-    id: 'act-5',
-    kind: 'BUYER_LEAD',
-    badge: 'New Buying Lead Posted',
-    title: 'Microcrystalline Cellulose PH-102 (10 Tons)',
-    detail: 'Milan, Italy · IPEC-GMP / EXCiPACT · FOB / CIF',
-    timeAgo: '11m ago',
-    targetRoute: '/leads',
-  },
-  {
-    id: 'act-6',
-    kind: 'SUPPLIER_LEAD',
-    badge: 'New Supplier Lead Posted',
-    title: 'L-Glutamine Fermentation Grade (USP)',
-    detail: 'Bengaluru, India · MOQ 250 kg · Endotoxin <0.5 EU/mg',
-    timeAgo: '15m ago',
     targetRoute: '/leads',
   },
 ];
@@ -116,13 +61,30 @@ export function GuestActivityToast({
   visibleDurationMs = 6000,
   pauseDurationMs = 8000,
 }: GuestActivityToastProps) {
+  const [activityFeed, setActivityFeed] = useState<ActivityFeedEvent[]>(fallbackActivityFeed);
   const [visible, setVisible] = useState(false);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (paused) {
+    let active = true;
+    leadsGateway
+      .listActivityFeed()
+      .then((events) => {
+        if (!active || events.length === 0) return;
+        setActivityFeed(events);
+      })
+      .catch(() => {
+        // Keep graceful fallback feed
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (paused || activityFeed.length === 0) {
       return;
     }
 
@@ -142,7 +104,7 @@ export function GuestActivityToast({
         window.clearTimeout(timerRef.current);
       }
     };
-  }, [visible, index, paused, initialDelayMs, visibleDurationMs, pauseDurationMs]);
+  }, [visible, index, paused, activityFeed.length, initialDelayMs, visibleDurationMs, pauseDurationMs]);
 
   if (!visible) {
     return null;

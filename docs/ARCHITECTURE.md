@@ -1,7 +1,7 @@
 # Sofons — B2B Buyer & Supplier Portal: Architecture, Design, Theme & Engineering Rules
 
-> **Status:** Active Blueprint v1.2 (Sofons Brand & Company Identity Added)  
-> **Delivery Model:** 10 Iterative Production-Ready Versions (Vertical Slices)  
+> **Status:** Active Blueprint v1.3 (Unified 5-Version Delivery Plan)  
+> **Delivery Model:** 5 Iterative Production-Ready Versions (Vertical Slices)  
 > **Workspace Baseline:** Standalone `frontend/` (React `^19.3.1`, TypeScript `~6.0.3`, Vite `^8.4.3`, Tailwind v4) + Standalone `backend/` (Fastify, TypeScript, Drizzle ORM, Zod) — zero shared workspace runtime coupling so each deploys independently.
 
 ---
@@ -37,7 +37,7 @@ A high-trust B2B Lead & RFQ (Request for Quote) Marketplace where **Suppliers** 
 ## 2. System Architecture & Scale Design
 
 ### 2.1 High-Level Topology (Modular Monolith + Async Workers)
-We adopt a **Modular Monolith** in `backend/` paired with a **Redis-backed BullMQ Worker** layer. This maximizes development velocity across 10 versions, preserves strict transactional ACID guarantees, avoids premature distributed-systems tax, and establishes clean module interfaces so any hot path (e.g., Matching Engine) can be extracted into a standalone service later without rewriting domain logic.
+We adopt a **Modular Monolith** in `backend/` paired with a **Redis-backed BullMQ Worker** layer. This maximizes development velocity across 5 versions, preserves strict transactional ACID guarantees, avoids premature distributed-systems tax, and establishes clean module interfaces so any hot path (e.g., Matching Engine) can be extracted into a standalone service later without rewriting domain logic.
 
 ```mermaid
 flowchart TB
@@ -89,14 +89,14 @@ flowchart TB
 ```
 
 ### 2.2 Independent Dual-Project Structure (Separate Deployment Ready)
-`frontend/` and `backend/` are completely self-contained Node/TypeScript projects with independent `package.json`, `package-lock.json`, `tsconfig.json`, `.env.example`, and `Dockerfile` definitions so each can be built, scaled, and deployed to separate hosts (e.g., Vercel/Cloudflare Pages/CDN for `frontend/`, and Railway/Render/ECS/VPS for `backend/`):
+`frontend/` and `backend/` are completely self-contained Node/TypeScript projects with independent `package.json`, `package-lock.json`, `tsconfig.json`, and `.env.example` definitions so each can be built, scaled, and deployed to separate hosts (`frontend/` as a standard static Vite build to Vercel/Cloudflare Pages/CDN/Nginx/Node, and `backend/` to Railway/Render/ECS/VPS):
 
 ```text
 lead_generation/
 ├── docs/
 │   └── ARCHITECTURE.md          # Master blueprint (this document)
 ├── frontend/                    # Standalone React 19 + Vite 8 + Tailwind v4 + Liquid Glass SPA
-│   ├── Dockerfile               # Nginx static SPA container (optional container deploy)
+│   ├── dist/                    # Standard static production bundle (`npm run build`)
 │   ├── .env.example             # VITE_API_BASE_URL pointing to deployed backend
 │   └── src/shared/contracts/    # Frontend API & validation contracts
 ├── backend/                     # Standalone Fastify + Drizzle ORM + Zod + BullMQ + Pino API
@@ -283,7 +283,7 @@ erDiagram
 ## 4. Frontend Architecture (`frontend/`)
 
 ### 4.1 Directory Structure (`frontend/src/`)
-Feature-sliced architecture that scales cleanly across 10 versions:
+Feature-sliced architecture that scales cleanly across 5 versions:
 
 ```text
 frontend/src/
@@ -470,7 +470,7 @@ Our Liquid Glass aesthetic combines **optical translucency**, **specular edge hi
 - Never log passwords, OTPs, JWTs, OAuth tokens, or full authorization headers.
 
 ### 6.5 Version Gate Rule (Definition of Done per Version)
-Each of the 10 versions is considered **Done** only when:
+Each of the 5 versions is considered **Done** only when:
 1. Shared schemas, backend API + migrations, and frontend UI are wired end-to-end.
 2. Security checks (auth, tenant isolation, input validation, rate limits) are tested for all new endpoints.
 3. Both **Light Mode** and **Dark Mode** Liquid Glass states are verified visually with no contrast regressions.
@@ -478,20 +478,15 @@ Each of the 10 versions is considered **Done** only when:
 
 ---
 
-## 7. 10-Version Product Roadmap (Vertical Production Slices)
+## 7. 5-Version Product Roadmap (Vertical Production Slices)
 
 | Version | Milestone Name | Backend & Infra Deliverables | Frontend (Liquid Glass) Deliverables | Security & Verification Gate |
 | :--- | :--- | :--- | :--- | :--- |
-| **v1** | **Foundation, Welcome, Auth & Profile** | Standalone `backend/` setup (Fastify, Drizzle, Pino, Zod env, `Dockerfile`, `docker-compose.yml`, `/health` & `/ready`), `users` & `sessions` & `password_reset_tokens` migrations; Signup, Login (Argon2id + JWT/Refresh rotation), Forgot/Reset Password, and Profile (`GET`/`PATCH`) + Change Password APIs. | Standalone `frontend/` Liquid Glass Light/Dark UI: **Welcome landing page**, **Signup & Login**, **Forgot Password**, **Reset Password**, **Profile page**, and API/Mock adapter layer (`VITE_USE_MOCK_API`) for seamless backend cutover. | Env Zod validation, Helmet, CORS (`credentials: true`), auth rate limiting, anti-enumeration forgot-password response, RFC 7807 errors, Light & Dark contrast + `tsc` + `lint` + build green. |
-| **v2** | **Multi-Tenant Organizations, OTP & OAuth** | `organizations`, `org_memberships`, `otp_tokens` migrations; Email OTP verification, Google OAuth2 PKCE, Company onboarding & team RBAC (`OWNER`/`ADMIN`/`MANAGER`/`MEMBER`) middleware. | OTP verification screen, Google OAuth flow, Company Onboarding wizard, Org Switcher & Team Invite modal. | CSRF/origin checks on refresh, RBAC matrix & cross-tenant isolation integration tests. |
-| **v3** | **Taxonomy & Supplier Product Catalog** | `categories` (with dynamic spec schemas), `supplier_products`, `media_assets` migrations; Product CRUD, lifecycle state machine, MinIO presigned image/datasheet upload + magic-byte validation. | Supplier "My Products" glass table & card views, Multi-step "Register Product" drawer/form (dynamic specs, MOQ, price tiers, drag-drop media), Product detail page. | Presigned URL size/MIME enforcement, supplier-only role guard, integration tests for org scoping. |
-| **v4** | **Buyer Needs ("Need to Buy" / RFQs) & Discovery** | `buyer_requirements` migration + Postgres `tsvector` & `pg_trgm` indexes; Requirement CRUD, lifecycle states, unified Marketplace search API with faceted filters & cursor pagination. | Buyer "Need to Buy" (RFQ) creation wizard & management table, Dual-mode Marketplace Explorer (toggle between *Supplier Products* & *Buyer Needs*), glass filter rail. | Buyer-only creation guard, SQL injection/filter sanitization, search index query-plan verification. |
-| **v5** | **Automated Matching Engine** | `matches` migration, BullMQ Match Worker, weighted scoring algorithm (category, spec overlap, MOQ fit, geo/lead-time), Match Feed & dismiss/bookmark actions. | "Smart Matches" dashboard widget & dedicated Match Feed for both Buyers & Suppliers, visual **Match Score Ring** + transparent factor breakdown popover. | Idempotent scoring jobs, tenant privacy (sensitive fields masked until engagement), worker unit/integration tests. |
-| **v6** | **Quotes & Inquiry Negotiation** | `quotes` & `inquiry_messages` migrations; Quote submission against Buyer Needs, Quote comparison endpoint, Quote state machine (`SUBMITTED` → `SHORTLISTED` → `ACCEPTED`/`REJECTED`). | Supplier "Submit Quote" glass modal, Buyer **Side-by-Side Quote Comparison Matrix**, contextual Inquiry Thread panel attached to each Quote/RFQ. | State-machine transition guards (e.g., cannot accept expired/withdrawn quote), strict participant-only message access. |
-| **v7** | **Real-Time Events & Notifications** | Server-Sent Events (SSE) endpoint backed by Redis Pub/Sub, `notifications` table, BullMQ email dispatcher (new match alerts, quote received, quote accepted, OTPs). | Live glass notification bell & slide-over tray, toast alerts, live badge updates on Quotes & Inquiries without page refresh, Notification Preferences page. | Authenticated SSE channel scoping (org/user isolation), email template XSS escaping, reconnect backoff handling. |
-| **v8** | **Trust, KYC Verification & Admin Governance** | KYC submission endpoints (private MinIO bucket), Admin moderation queue (verify/reject orgs, suspend abusive listings), full `audit_logs` query API. | Organization Verification ("Get Verified") flow with document upload, Verified Blue/Emerald Glass Badges across marketplace, Admin Command Center (Moderation + Audit Log viewer). | Private bucket signed URLs (`admin`/`owner` only), privilege escalation tests, immutable audit log verification. |
-| **v9** | **Analytics Bento Dashboards & Exports** | Aggregated KPI endpoints (lead conversion, average quote response time, category demand heatmap, match quality metrics), async CSV/PDF export generation. | Role-adaptive Bento Analytics Dashboard (charts styled for Light & Dark glass), Saved Searches, 1-click RFQ & Quote Comparison PDF/CSV export. | Org-scoped aggregation queries (no cross-tenant leakage in analytics), export rate limiting & memory caps. |
-| **v10** | **Production Hardening, Scale & Release** | Redis cache warming, OpenTelemetry traces, DB connection pooling & index tuning, k6 load-test scripts, production Dockerfiles & CI/CD pipeline. | Core Web Vitals optimization, bundle splitting audit, full Playwright E2E regression suite (Light + Dark mode visual & functional checks), WCAG AA audit. | Security penetration checklist (OWASP Top 10), load-test SLA sign-off, production readiness review. |
+| **v1** | **Foundation, Auth, Identity, Profile & Public Desk** | Standalone `backend/` setup (Fastify, Drizzle, Pino, Zod env, `Dockerfile`, `docker-compose.yml`, `/health` & `/ready`), `companies`, `users`, `refresh_sessions`, `password_reset_tokens`, `company_documents`, `public_contact_submissions`; Signup, Login (Argon2id + JWT/Refresh rotation), Forgot/Reset Password, Profile (`GET`/`PATCH` incl. Pharma & Chemical `businessDetails` + documents), Change Password, and Public Contact (`/contact`) APIs. | Liquid Glass Light/Dark UI: **Welcome**, **Auth Modals** (`Login`, `Signup`, `Forgot/Reset Password`, 15s `GuestExploreModal`), **Contact Us** (`/contact`), **Terms & Privacy**, **Settings**, and **Profile** (`Account & Company Profile`, `Security & Password`, `Pharma & Chemical Business Details` + compliance document upload). | Env Zod validation, Helmet, CORS (`credentials: true`), auth rate limiting, canonical `usr_*`/`cmp_*` IDs, RFC 7807 errors, Light & Dark contrast + `tsc` + `lint` + build green. |
+| **v2** | **Supplier Catalog, Buyer RFQs & Trade Leads** | `supplier_products`, `buyer_requirements` migrations + Postgres `tsvector` & `pg_trgm` indexes; CRUD & lifecycle status APIs for `/products` and `/requirements`, plus unified `/leads` & `/activity-feed` endpoints. | **Supplier Catalog** (`/catalog`), **Buyer Catalog** (`/buyer-catalog` RFQs), **Trade Leads Directory** (`/leads` with search gate & Connect workflow), and anonymous guest activity toast notifications. | Strict `'Chemical' | 'APIs' | 'Pharma'` categories, tenant ownership checks, price/MOQ bounds, SQL filter sanitization. |
+| **v3** | **Smart Compatibility Matching & Inquiry Negotiation** | `trade_matches`, `inquiries`, `inquiry_messages` migrations; compatibility scoring engine (`GET /matches`, `PATCH /matches/:id/status`), Inquiry connect creation (`POST /inquiries`), replies, read state, triage (`ACCEPTED`/`ON_HOLD`/`DECLINED`), block/report, and irreversible deal status (`DEAL_CLOSED`/`DEAL_DECLINED`). | **Smart Matches** (`/matches` score rings & weighted factor breakdown + Connect button with animated Sent lock) and **Inquiries** (`/inquiries` Grid list + 1s-loaded right conversation panel, reply-lock gating, status lock, moderation controls). | State-machine transition guards, reply-lock enforcement until partner responds, strict participant-only message access. |
+| **v4** | **Contact Unlock Billing, Viewed Companies & Support** | `contact_unlocks`, `support_tickets` migrations; `POST /inquiries/:id/unlock-contact` with subscription credit deduction, server-side partner aggregation (`GET /companies/unlocked`, `GET /companies/:companyId`), Support ticket endpoints (`/support/tickets`), and multipart `POST /profile/documents` (MinIO/S3). | **Viewed Companies** (`/companies` striped List View), **Dynamic Partner Company Profile** (`/companies/:companyId` privacy-safe multicolor dossier + `.xlsx` Excel & `.pdf` PDF downloads), and **Support** (`/support` ticket modal & help desk). | Atomic/idempotent credit billing, zero private metrics leakage on `/companies/:companyId`, contact masking until unlocked, private bucket presigned URLs. |
+| **v5** | **Real-Time Events, KYC Governance & Scale** | Redis Pub/Sub SSE live notifications (`/events`), transactional email dispatcher (OTP, match alerts, reply alerts), admin compliance document verification (`WHO-GMP`, `USDMF`, `COA`, `MSDS`, `Drug License`) + immutable `audit_logs`, OTEL tracing & CI load tests. | Live notification bell/tray & real-time badge updates across Inquiries, Matches & Support, verified compliance badges, bundle splitting & Playwright Light/Dark regression suite. | Authenticated SSE channel isolation, RBAC privilege tests, OWASP Top 10 & load-test SLA sign-off. |
 
 ---
 
@@ -502,7 +497,7 @@ This section defines the exact **V1** functional scope implemented in `frontend/
 > **Frontend API Switch:** `frontend/src/shared/api/authGateway.ts` routes calls to `httpAuthClient` when `VITE_USE_MOCK_API=false` and `mockAuthClient` when `VITE_USE_MOCK_API=true`. Once backend V1 endpoints are live, set `VITE_USE_MOCK_API=false` in `frontend/.env` and delete `frontend/src/shared/api/mocks/`.
 
 ### 8.1 V1 Pages & User Flows (`frontend/`)
-1. **Welcome Page (`/`):** Sofons product introduction, Buyer & Supplier value propositions, V1–V10 roadmap preview, system health/theme status, and CTAs to **Sign Up** or **Log In** (or jump to Dashboard/Profile when authenticated).
+1. **Welcome Page (`/`):** Sofons product introduction, Buyer & Supplier value propositions, V1–V5 roadmap preview, system health/theme status, and CTAs to **Sign Up** or **Log In** (or jump to Dashboard/Profile when authenticated).
 2. **Signup (`/signup`):** Full name, work email, company name, optional mobile phone, password & confirm password with inline Zod validation (every account inherently supports both buying and supplying).
 3. **Login (`/login`):** Email + password authentication, show/hide password toggle, link to Forgot Password, redirects authenticated users to `/profile`.
 4. **Forgot Password (`/forgot-password`):** Email submission triggering a password reset token; always shows a non-enumerating confirmation state.

@@ -1,6 +1,8 @@
+import { ERROR_CODES } from '../contracts/common.js';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { env } from '../config/env.js';
+import { AppError } from '../shared/errors.js';
 import * as schema from './schema.js';
 
 let pool: Pool | null = null;
@@ -26,6 +28,18 @@ export function getDb() {
     return null;
   }
   return drizzle(activePool, { schema });
+}
+
+export function requireDb() {
+  const db = getDb();
+  if (!db) {
+    throw new AppError(
+      503,
+      ERROR_CODES.SERVICE_UNAVAILABLE,
+      'Database connection is not configured.',
+    );
+  }
+  return db;
 }
 
 export async function checkDatabaseHealth(): Promise<'up' | 'down' | 'unconfigured'> {

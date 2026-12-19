@@ -9,14 +9,7 @@ export type ProductCurrency = z.infer<typeof ProductCurrencySchema>;
 export const ProductUnitSchema = z.enum(['kg', 'tons', 'liters', 'drums', 'units', 'boxes']);
 export type ProductUnit = z.infer<typeof ProductUnitSchema>;
 
-export const PRODUCT_CATEGORIES = [
-  'Active Pharma Ingredients (APIs)',
-  'Pharma Intermediates & KSMs',
-  'Specialty & Fine Chemicals',
-  'Excipients & Formulations',
-  'Industrial Solvents & Reagents',
-  'Biotech & Nutraceuticals',
-] as const;
+export const PRODUCT_CATEGORIES = ['Chemical', 'APIs', 'Pharma'] as const;
 
 export const ProductSpecSchema = z.object({
   key: z.string().trim().min(1, 'Spec name is required').max(60),
