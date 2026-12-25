@@ -31,10 +31,7 @@ export async function registerAuthRoutes(app: FastifyInstance): Promise<void> {
   app.post('/auth/signup', { preHandler: [authRateLimit] }, async (request, reply) => {
     const payload = SignupRequestSchema.parse(request.body);
     const result = await signupUser(payload);
-    return reply
-      .code(201)
-      .header('Set-Cookie', buildRefreshCookieHeader(result.refreshToken, result.refreshMaxAgeSeconds))
-      .send(result.response);
+    return reply.code(201).send(result);
   });
 
   app.post('/auth/login', { preHandler: [authRateLimit] }, async (request, reply) => {

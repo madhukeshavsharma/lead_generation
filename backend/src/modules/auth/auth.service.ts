@@ -7,6 +7,7 @@ import type {
   MessageResponse,
   ResetPasswordPayload,
   SignupPayload,
+  SignupPendingResponse,
 } from '../../contracts/auth.js';
 import { ERROR_CODES } from '../../contracts/common.js';
 import { requireDb } from '../../db/index.js';
@@ -25,6 +26,7 @@ import {
   verifyPassword,
 } from '../../shared/crypto.js';
 import { AppError } from '../../shared/errors.js';
+import { buildVerifiedFreeTierUpdate } from '../subscription/subscription.service.js';
 import {
   createRefreshSession,
   findRefreshSessionByHash,
@@ -46,7 +48,7 @@ function getRefreshTtlSeconds(): number {
   return env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60;
 }
 
-export async function signupUser(payload: SignupPayload): Promise<AuthSessionResult> {
+export async function signupUser(payload: SignupPayload): Promise<SignupPendingResponse> {
   const db = requireDb();
   const normalizedEmail = payload.email.trim().toLowerCase();
 
@@ -58,11 +60,6 @@ export async function signupUser(payload: SignupPayload): Promise<AuthSessionRes
   const passwordHash = await hashPassword(payload.password);
   const companyId = generatePrefixedId('cmp');
   const userId = generatePrefixedId('usr');
-  const sessionId = generatePrefixedId('ses');
-  const familyId = generatePrefixedId('fam');
-  const rawRefreshToken = generateOpaqueToken('rtk');
-  const refreshTtlSeconds = getRefreshTtlSeconds();
-  const expiresAt = new Date(Date.now() + refreshTtlSeconds * 1000);
   const now = new Date();
 
   const created = await db.transaction(async (tx) => {
@@ -72,6 +69,19 @@ export async function signupUser(payload: SignupPayload): Promise<AuthSessionRes
         id: companyId,
         name: payload.companyName.trim(),
         country: 'India',
+        verified: false,
+        accountStatus: 'PENDING_VERIFICATION',
+        kycStatus: 'PENDING_REVIEW',
+        subscriptionTier: 'PENDING',
+        buyerLeadLimit: 0,
+        buyerLeadRemaining: 0,
+        supplierLeadLimit: 0,
+        supplierLeadRemaining: 0,
+        companyContactLimit: 0,
+        companyContactRemaining: 0,
+        companyViewLimit: 0,
+        subscriptionUnlockCredits: 0,
+        subscriptionUpdatedAt: now,
         createdAt: now,
         updatedAt: now,
       })
@@ -92,14 +102,6 @@ export async function signupUser(payload: SignupPayload): Promise<AuthSessionRes
       })
       .returning();
 
-    await tx.insert(refreshSessions).values({
-      id: sessionId,
-      userId,
-      familyId,
-      tokenHash: sha256Hex(rawRefreshToken),
-      expiresAt,
-    });
-
     if (!companyRow || !userRow) {
       throw new AppError(500, ERROR_CODES.INTERNAL_ERROR, 'Failed to create account.');
     }
@@ -107,21 +109,52 @@ export async function signupUser(payload: SignupPayload): Promise<AuthSessionRes
     return { companyRow, userRow };
   });
 
-  const accessToken = signAccessToken(
-    created.userRow.id,
-    created.companyRow.id,
-    env.JWT_ACCESS_SECRET,
-    env.ACCESS_TOKEN_TTL_SECONDS,
-  );
-
   return {
-    response: {
-      accessToken,
-      user: mapToUserProfile(created.userRow, created.companyRow, []),
-    },
-    refreshToken: rawRefreshToken,
-    refreshMaxAgeSeconds: refreshTtlSeconds,
+    pendingVerification: true,
+    accountStatus: 'PENDING_VERIFICATION',
+    message:
+      'Account created successfully and is on hold pending verification by our team. Once verified, your Free Tier subscription (10 Buyer Leads, 1 Supplier Lead, 1 Company Contact, 0 Company Views) will be activated automatically.',
+    user: mapToUserProfile(created.userRow, created.companyRow, []),
   };
+}
+
+async function ensureActiveVerifiedCompany(
+  companyRow: typeof companies.$inferSelect,
+): Promise<typeof companies.$inferSelect> {
+  if (companyRow.accountStatus === 'SUSPENDED') {
+    throw new AppError(
+      403,
+      ERROR_CODES.FORBIDDEN,
+      'Your account has been suspended. Please contact Sofons support.',
+    );
+  }
+
+  if (!companyRow.verified && companyRow.accountStatus !== 'ACTIVE') {
+    throw new AppError(
+      403,
+      ERROR_CODES.ACCOUNT_PENDING_VERIFICATION,
+      'Your account is currently on hold until verified by our team. You will receive default Free Tier access once verified.',
+    );
+  }
+
+  // If an external admin portal sets `verified = true` directly, activate default Free Tier on first login
+  if (
+    companyRow.verified &&
+    (companyRow.accountStatus === 'PENDING_VERIFICATION' ||
+      companyRow.subscriptionTier === 'PENDING')
+  ) {
+    const db = requireDb();
+    const [activated] = await db
+      .update(companies)
+      .set(buildVerifiedFreeTierUpdate(new Date()))
+      .where(eq(companies.id, companyRow.id))
+      .returning();
+    if (activated) {
+      return activated;
+    }
+  }
+
+  return companyRow;
 }
 
 export async function loginUser(payload: LoginPayload): Promise<AuthSessionResult> {
@@ -131,6 +164,8 @@ export async function loginUser(payload: LoginPayload): Promise<AuthSessionResul
   if (!found || !(await verifyPassword(payload.password, found.user.passwordHash))) {
     throw new AppError(401, ERROR_CODES.UNAUTHORIZED, 'Invalid email or password.');
   }
+
+  const activeCompany = await ensureActiveVerifiedCompany(found.company);
 
   const refreshTtlSeconds = getRefreshTtlSeconds();
   const rawRefreshToken = generateOpaqueToken('rtk');
@@ -146,7 +181,7 @@ export async function loginUser(payload: LoginPayload): Promise<AuthSessionResul
 
   const accessToken = signAccessToken(
     found.user.id,
-    found.company.id,
+    activeCompany.id,
     env.JWT_ACCESS_SECRET,
     env.ACCESS_TOKEN_TTL_SECONDS,
   );
@@ -154,7 +189,7 @@ export async function loginUser(payload: LoginPayload): Promise<AuthSessionResul
   return {
     response: {
       accessToken,
-      user: mapToUserProfile(found.user, found.company, found.documents),
+      user: mapToUserProfile(found.user, activeCompany, found.documents),
     },
     refreshToken: rawRefreshToken,
     refreshMaxAgeSeconds: refreshTtlSeconds,
@@ -191,6 +226,8 @@ export async function refreshUserSession(
     throw new AppError(401, ERROR_CODES.UNAUTHORIZED, 'Associated user no longer exists.');
   }
 
+  const activeCompany = await ensureActiveVerifiedCompany(found.company);
+
   const refreshTtlSeconds = getRefreshTtlSeconds();
   const nextRefreshToken = generateOpaqueToken('rtk');
   const db = requireDb();
@@ -212,7 +249,7 @@ export async function refreshUserSession(
 
   const accessToken = signAccessToken(
     found.user.id,
-    found.company.id,
+    activeCompany.id,
     env.JWT_ACCESS_SECRET,
     env.ACCESS_TOKEN_TTL_SECONDS,
   );
@@ -220,7 +257,7 @@ export async function refreshUserSession(
   return {
     response: {
       accessToken,
-      user: mapToUserProfile(found.user, found.company, found.documents),
+      user: mapToUserProfile(found.user, activeCompany, found.documents),
     },
     refreshToken: nextRefreshToken,
     refreshMaxAgeSeconds: refreshTtlSeconds,

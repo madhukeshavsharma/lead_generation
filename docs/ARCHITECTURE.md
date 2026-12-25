@@ -2,7 +2,7 @@
 
 > **Status:** Active Blueprint v1.3 (Unified 5-Version Delivery Plan)  
 > **Delivery Model:** 5 Iterative Production-Ready Versions (Vertical Slices)  
-> **Workspace Baseline:** Standalone `frontend/` (React `^19.3.1`, TypeScript `~6.0.3`, Vite `^8.4.3`, Tailwind v4) + Standalone `backend/` (Fastify, TypeScript, Drizzle ORM, Zod) — zero shared workspace runtime coupling so each deploys independently.
+> **Workspace Baseline:** Standalone `client/` (React `^19.3.1`, TypeScript `~6.0.3`, Vite `^8.4.3`, Tailwind v4) + Standalone `backend/` (Fastify, TypeScript, Drizzle ORM, Zod) — zero shared workspace runtime coupling so each deploys independently.
 
 ---
 
@@ -89,13 +89,13 @@ flowchart TB
 ```
 
 ### 2.2 Independent Dual-Project Structure (Separate Deployment Ready)
-`frontend/` and `backend/` are completely self-contained Node/TypeScript projects with independent `package.json`, `package-lock.json`, `tsconfig.json`, and `.env.example` definitions so each can be built, scaled, and deployed to separate hosts (`frontend/` as a standard static Vite build to Vercel/Cloudflare Pages/CDN/Nginx/Node, and `backend/` to Railway/Render/ECS/VPS):
+`client/` and `backend/` are completely self-contained Node/TypeScript projects with independent `package.json`, `package-lock.json`, `tsconfig.json`, and `.env.example` definitions so each can be built, scaled, and deployed to separate hosts (`client/` as a standard static Vite build to Vercel/Cloudflare Pages/CDN/Nginx/Node, and `backend/` to Railway/Render/ECS/VPS):
 
 ```text
 lead_generation/
 ├── docs/
 │   └── ARCHITECTURE.md          # Master blueprint (this document)
-├── frontend/                    # Standalone React 19 + Vite 8 + Tailwind v4 + Liquid Glass SPA
+├── client/                    # Standalone React 19 + Vite 8 + Tailwind v4 + Liquid Glass SPA
 │   ├── dist/                    # Standard static production bundle (`npm run build`)
 │   ├── .env.example             # VITE_API_BASE_URL pointing to deployed backend
 │   └── src/shared/contracts/    # Frontend API & validation contracts
@@ -280,13 +280,13 @@ erDiagram
 
 ---
 
-## 4. Frontend Architecture (`frontend/`)
+## 4. Frontend Architecture (`client/`)
 
-### 4.1 Directory Structure (`frontend/src/`)
+### 4.1 Directory Structure (`client/src/`)
 Feature-sliced architecture that scales cleanly across 5 versions:
 
 ```text
-frontend/src/
+client/src/
 ├── app/                         # App shell, router, providers (QueryClient, ThemeProvider, AuthProvider)
 ├── assets/                      # Static icons, noise textures, subtle mesh SVGs
 ├── design-system/               # Liquid Glass primitives & CSS design tokens
@@ -313,7 +313,7 @@ frontend/src/
 ### 4.2 State, Data & Resiliency Rules
 - **Server State:** `@tanstack/react-query` with structured query keys (`['products', orgId, filters]`) and optimistic updates only on safe, reversible UI actions.
 - **Auth State:** Access token kept exclusively in memory; on page load, app performs one silent `/auth/refresh` before rendering protected routes. Concurrent `401` responses share a single in-flight refresh promise so only one refresh request fires.
-- **Forms:** `react-hook-form` + `@hookform/resolvers/zod` consuming typed Zod schemas in `frontend/src/shared/contracts/` aligned with the backend OpenAPI/Zod contracts.
+- **Forms:** `react-hook-form` + `@hookform/resolvers/zod` consuming typed Zod schemas in `client/src/shared/contracts/` aligned with the backend OpenAPI/Zod contracts.
 - **Code Splitting:** Route-level `React.lazy` + `Suspense` with glass skeleton loaders so initial bundle stays lean.
 - **Accessibility:** Built on **Radix UI** headless primitives for full keyboard navigation, focus trapping, and ARIA compliance.
 
@@ -330,7 +330,7 @@ Our Liquid Glass aesthetic combines **optical translucency**, **specular edge hi
 3. **Layer 2 — Elevated Glass Surfaces (Cards, Bento Tiles, Tables):** Crisp semi-translucent containers with a **1px specular rim** (brighter top/left edge via inset highlight) and soft ambient drop shadows.
 4. **Layer 3 — Floating Overlays (Modals, Drawers, Popovers, Command Palette):** High-blur (`32px`), higher-opacity scrim backing so overlaid text never clashes with underlying dashboard data.
 
-### 5.3 Design Tokens (`frontend/src/design-system/tokens.css`)
+### 5.3 Design Tokens (`client/src/design-system/tokens.css`)
 
 ```css
 :root {
@@ -425,7 +425,7 @@ Our Liquid Glass aesthetic combines **optical translucency**, **specular edge hi
 ```
 
 ### 5.4 Theme & Accessibility Guardrails
-- **Zero-FOUT Switching:** A tiny inline script in `frontend/index.html` reads `localStorage.getItem('theme')` (or OS `prefers-color-scheme`) and sets `data-theme` on `<html>` before React mounts.
+- **Zero-FOUT Switching:** A tiny inline script in `client/index.html` reads `localStorage.getItem('theme')` (or OS `prefers-color-scheme`) and sets `data-theme` on `<html>` before React mounts.
 - **Reduced Transparency / Motion Support:**
   - Under `@media (prefers-reduced-transparency: reduce)`, glass surfaces smoothly fall back to solid elevated surfaces (`opacity: 0.96`, `backdrop-filter: none`).
   - Under `@media (prefers-reduced-motion: reduce)`, hover lifts and spring transitions are disabled.
@@ -437,7 +437,7 @@ Our Liquid Glass aesthetic combines **optical translucency**, **specular edge hi
 
 ### 6.1 TypeScript & Code Quality Rules
 1. **Strict TypeScript Everywhere:** `strict: true`, `noUncheckedIndexedAccess: true`, `noImplicitOverride: true`. Zero `any` in application code (use `unknown` + Zod narrowing).
-2. **Decoupled Contract Discipline:** `frontend/` and `backend/` maintain zero cross-folder source imports so each deploys independently. Shared API contracts (DTOs, error codes, enums) are kept strictly aligned via versioned contract files (`backend/src/contracts/` ↔ `frontend/src/shared/contracts/`) and validated at runtime with Zod.
+2. **Decoupled Contract Discipline:** `client/` and `backend/` maintain zero cross-folder source imports so each deploys independently. Shared API contracts (DTOs, error codes, enums) are kept strictly aligned via versioned contract files (`backend/src/contracts/` ↔ `client/src/shared/contracts/`) and validated at runtime with Zod.
 3. **File & Function Discipline:**
    - Keep modules cohesive and functions small with early returns.
    - No direct SQL/DB access inside HTTP route handlers; routes only parse input, call services, and serialize output.
@@ -492,11 +492,11 @@ Each of the 5 versions is considered **Done** only when:
 
 ## 8. V1 Functional Specification & Backend API Contract
 
-This section defines the exact **V1** functional scope implemented in `frontend/` and the matching API contract to build in `backend/`.
+This section defines the exact **V1** functional scope implemented in `client/` and the matching API contract to build in `backend/`.
 
-> **Frontend API Switch:** `frontend/src/shared/api/authGateway.ts` routes calls to `httpAuthClient` when `VITE_USE_MOCK_API=false` and `mockAuthClient` when `VITE_USE_MOCK_API=true`. Once backend V1 endpoints are live, set `VITE_USE_MOCK_API=false` in `frontend/.env` and delete `frontend/src/shared/api/mocks/`.
+> **Frontend API Switch:** `client/src/shared/api/authGateway.ts` routes calls to `httpAuthClient` when `VITE_USE_MOCK_API=false` and `mockAuthClient` when `VITE_USE_MOCK_API=true`. Once backend V1 endpoints are live, set `VITE_USE_MOCK_API=false` in `client/.env` and delete `client/src/shared/api/mocks/`.
 
-### 8.1 V1 Pages & User Flows (`frontend/`)
+### 8.1 V1 Pages & User Flows (`client/`)
 1. **Welcome Page (`/`):** Sofons product introduction, Buyer & Supplier value propositions, V1–V5 roadmap preview, system health/theme status, and CTAs to **Sign Up** or **Log In** (or jump to Dashboard/Profile when authenticated).
 2. **Signup (`/signup`):** Full name, work email, company name, optional mobile phone, password & confirm password with inline Zod validation (every account inherently supports both buying and supplying).
 3. **Login (`/login`):** Email + password authentication, show/hide password toggle, link to Forgot Password, redirects authenticated users to `/profile`.

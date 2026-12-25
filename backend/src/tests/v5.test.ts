@@ -3,7 +3,11 @@ import { after, before, test } from 'node:test';
 import { eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../app.js';
-import type { AuthSessionResponse, BusinessDocument } from '../contracts/auth.js';
+import type {
+  AuthSessionResponse,
+  BusinessDocument,
+  SignupPendingResponse,
+} from '../contracts/auth.js';
 import type { ProblemDetails } from '../contracts/common.js';
 import type { AuditLogEntry, NotificationItem } from '../contracts/v5.js';
 import { closeDatabase, getDb } from '../db/index.js';
@@ -35,9 +39,8 @@ before(async () => {
     },
   });
   assert.equal(sMember.statusCode, 201);
-  const mBody = sMember.json<AuthSessionResponse>();
-  memberToken = mBody.accessToken;
-  memberCompanyId = mBody.user.companyId;
+  const mSignup = sMember.json<SignupPendingResponse>();
+  memberCompanyId = mSignup.user.companyId;
 
   const sAdmin = await app.inject({
     method: 'POST',
@@ -50,13 +53,35 @@ before(async () => {
     },
   });
   assert.equal(sAdmin.statusCode, 201);
-  const aBody = sAdmin.json<AuthSessionResponse>();
-  adminToken = aBody.accessToken;
-  adminUserId = aBody.user.id;
-  adminCompanyId = aBody.user.companyId;
+  const aSignup = sAdmin.json<SignupPendingResponse>();
+  adminUserId = aSignup.user.id;
+  adminCompanyId = aSignup.user.companyId;
 
   const db = getDb()!;
+  // Activate account login (accountStatus=ACTIVE) while leaving verified=false on member to test KYC approval flow
+  await db
+    .update(companies)
+    .set({ accountStatus: 'ACTIVE', subscriptionTier: 'FREE' })
+    .where(eq(companies.id, memberCompanyId));
+  await db
+    .update(companies)
+    .set({ verified: true, accountStatus: 'ACTIVE', subscriptionTier: 'FREE' })
+    .where(eq(companies.id, adminCompanyId));
   await db.update(users).set({ role: 'ADMIN' }).where(eq(users.id, adminUserId));
+
+  const lMember = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/login',
+    payload: { email: `v5_member_${suffix}@sofons.tech`, password: 'Password123' },
+  });
+  memberToken = lMember.json<AuthSessionResponse>().accessToken;
+
+  const lAdmin = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/login',
+    payload: { email: `v5_admin_${suffix}@sofons.tech`, password: 'Password123' },
+  });
+  adminToken = lAdmin.json<AuthSessionResponse>().accessToken;
 });
 
 after(async () => {
@@ -192,7 +217,26 @@ test('V5 Real-Time SSE Events, Notifications, KYC Compliance Workflow & Immutabl
   assert.ok(sseBuffer.includes('KYC_VERIFIED'));
   abortController.abort();
 
-  // 5. Notifications REST API + Mark Read + Mark All Read
+  // 5. Periodic /events JSON poll & Notifications REST API + Mark Read + Mark All Read
+  const pollEventsRes = await app.inject({
+    method: 'GET',
+    url: '/api/v1/events',
+    headers: {
+      accept: 'application/json',
+      authorization: `Bearer ${memberToken}`,
+    },
+  });
+  assert.equal(pollEventsRes.statusCode, 200);
+  const pollBody = pollEventsRes.json<{
+    data: NotificationItem[];
+    unreadCount: number;
+    pollIntervalMs: number;
+    serverTime: string;
+  }>();
+  assert.equal(pollBody.pollIntervalMs, 10 * 60 * 1000);
+  assert.equal(pollBody.unreadCount, 1);
+  assert.ok(pollBody.serverTime);
+
   const listNotifRes = await app.inject({
     method: 'GET',
     url: '/api/v1/notifications',

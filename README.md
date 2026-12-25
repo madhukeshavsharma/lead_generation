@@ -27,11 +27,11 @@
   - Protected **Support (`/support`)** ticket modal and Liquid Glass UI across **Light Mode**, **Dark Mode**, and **System** (`ThemeToggle`).
 
 ### Repository Structure & Topology
-`frontend/` and `backend/` are **completely independent, separately deployable projects** with zero root workspace coupling:
+`client/` and `backend/` are **completely independent, separately deployable projects** with zero root workspace coupling:
 
 ```text
 lead_generation/
-├── frontend/                 # Standalone React 19 + TypeScript + Vite 8 + Tailwind v4 SPA
+├── client/                 # Standalone React 19 + TypeScript + Vite 8 + Tailwind v4 SPA
 ├── backend/                  # Standalone Node.js + Fastify 5 + Drizzle ORM + PostgreSQL API
 ├── docs/
 │   ├── ARCHITECTURE.md       # System design, Liquid Glass tokens, security & 5-version roadmap
@@ -46,13 +46,13 @@ lead_generation/
 
 - **Node.js:** `v22+` (verified on `v23.10.0`) & **npm**
 - **PostgreSQL:** `v16+` running locally (or via Docker using `backend/docker-compose.yml`)
-- **Docker** *(optional, for `backend/` local services or containerized backend deployment — `frontend/` does **not** use Docker)*
+- **Docker** *(optional, for `backend/` local services or containerized backend deployment — `client/` does **not** use Docker)*
 
 ---
 
 ## 3. Starting the Project Locally
 
-You can run the frontend alone in mock mode (`VITE_USE_MOCK_API=true`) or connect both `backend/` and `frontend/` against PostgreSQL.
+You can run the client alone in mock mode (`VITE_USE_MOCK_API=true`) or connect both `backend/` and `client/` against PostgreSQL.
 
 ### Step A — Database Setup (PostgreSQL)
 
@@ -83,19 +83,19 @@ Verify backend health in another terminal:
 
 > **Note:** All **V1–V5** backend API endpoints are implemented and tested in `backend/` (see [docs/BACKEND_API_SPEC.md](docs/BACKEND_API_SPEC.md) for full contracts and `backend/postman/sofons-api.postman_collection.json` for Postman import).
 
-### Step C — Start Frontend SPA (`http://localhost:5173`)
+### Step C — Start Client SPA (`http://localhost:5173`)
 
 ```bash
-cd frontend
+cd client
 npm install
 cp .env.example .env
 npm run dev
 ```
 
-Vite serves the app on `http://localhost:5173` and automatically proxies `/api/*` requests to `http://localhost:4000` (configured in `frontend/vite.config.ts`).
+Vite serves the app on `http://localhost:5173` and automatically proxies `/api/*` requests to `http://localhost:4000` (configured in `client/vite.config.ts`).
 
 - **Mock Mode (Default in `.env.example`):** `VITE_USE_MOCK_API=true` runs every feature (including V2–V5 UI screens) using browser `localStorage` mocks.
-- **Live Backend Mode (V1 APIs):** Set `VITE_USE_MOCK_API=false` in `frontend/.env` to send `/api/v1/*` requests to the running Fastify backend.
+- **Live Backend Mode (V1 APIs):** Set `VITE_USE_MOCK_API=false` in `client/.env` to send `/api/v1/*` requests to the running Fastify backend.
 
 ---
 
@@ -112,9 +112,9 @@ npm run build
 npm test
 ```
 
-### Frontend Verification
+### Client Verification
 ```bash
-cd frontend
+cd client
 npm run typecheck
 npm run lint
 npm run build
@@ -124,26 +124,26 @@ npm run build
 
 ## 5. Production Deployment Process
 
-Because `frontend/` and `backend/` have no cross-project runtime dependencies, deploy each independently.  
+Because `client/` and `backend/` have no cross-project runtime dependencies, deploy each independently.  
 See the complete step-by-step production runbook (PM2, systemd, Nginx + SSE proxy, Vercel/Netlify/Cloudflare Pages, HTTPS cookies, and smoke checks) in **[DEPLOYMENT.md](DEPLOYMENT.md)**.
 
-### A. Deploying `frontend/` (Standard Static Deployment — No Docker)
+### A. Deploying `client/` (Standard Static Deployment — No Docker)
 
 1. Configure build-time environment variables for your hosting provider (`Vercel`, `Netlify`, `Cloudflare Pages`, `AWS S3 + CloudFront`, or `Nginx`):
    ```env
    VITE_APP_NAME=Sofons
-   VITE_API_BASE_URL=https://api.sofons.tech/api/v1
+   VITE_API_BASE_URL=https://api.sofons.com/api/v1
    VITE_USE_MOCK_API=false
    ```
-2. Install dependencies, verify, and generate the static production bundle in `frontend/dist/`:
+2. Install dependencies, verify, and generate the static production bundle in `client/dist/`:
    ```bash
-   cd frontend
+   cd client
    npm ci
    npm run typecheck
    npm run lint
    npm run build
    ```
-3. Upload the contents of `frontend/dist/` to your static web host or CDN.
+3. Upload the contents of `client/dist/` to your static web host or CDN.
 4. Configure **SPA fallback routing** so unknown paths rewrite to `/index.html` (allowing client-side routes like `/leads`, `/inquiries`, `/companies`, and `/companies/:companyId` to load directly on refresh).
 5. You can preview the built bundle locally before deploying via `npm run preview`.
 
@@ -183,8 +183,8 @@ See the complete step-by-step production runbook (PM2, systemd, Nginx + SSE prox
 ---
 
 ## 6. Further Documentation
-- **[Production Deployment Guide](DEPLOYMENT.md):** Step-by-step backend (PM2, systemd, optional Docker), PostgreSQL migrations, frontend static build (no Docker), Nginx/SSE proxy, and smoke checks.
+- **[Production Deployment Guide](DEPLOYMENT.md):** Step-by-step backend (PM2, systemd, optional Docker), PostgreSQL migrations, client static build (no Docker), Nginx/SSE proxy, and smoke checks.
 - **[Architecture & Design System](docs/ARCHITECTURE.md):** System topology, Liquid Glass tokens, security architecture, and the 5-version product roadmap.
 - **[Backend API Specification](docs/BACKEND_API_SPEC.md):** Detailed request/response payloads, validation rules, error codes, privacy rules, and V1–V5 endpoint status.
-- **[Frontend Living Instructions](frontend/AGENTS.md)** & **[Frontend Guide](frontend/README.md)**
+- **[Client Living Instructions](client/AGENTS.md)** & **[Client Guide](client/README.md)**
 - **[Backend Living Instructions](backend/AGENTS.md)**

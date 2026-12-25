@@ -3,7 +3,12 @@ import { after, before, test } from 'node:test';
 import { eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../app.js';
-import type { AuthSessionResponse, BusinessDocument, UserProfile } from '../contracts/auth.js';
+import type {
+  AuthSessionResponse,
+  BusinessDocument,
+  SignupPendingResponse,
+  UserProfile,
+} from '../contracts/auth.js';
 import type { ProblemDetails } from '../contracts/common.js';
 import type { DynamicCompanyProfile } from '../contracts/company.js';
 import type { TradeInquiry } from '../contracts/inquiries.js';
@@ -43,9 +48,8 @@ before(async () => {
     },
   });
   assert.equal(sBuyer.statusCode, 201);
-  const bBody = sBuyer.json<AuthSessionResponse>();
-  buyerToken = bBody.accessToken;
-  buyerCompanyId = bBody.user.companyId;
+  const bSignup = sBuyer.json<SignupPendingResponse>();
+  buyerCompanyId = bSignup.user.companyId;
 
   const sSupplier = await app.inject({
     method: 'POST',
@@ -59,10 +63,9 @@ before(async () => {
     },
   });
   assert.equal(sSupplier.statusCode, 201);
-  const sBody = sSupplier.json<AuthSessionResponse>();
-  supplierToken = sBody.accessToken;
-  supplierUserId = sBody.user.id;
-  supplierCompanyId = sBody.user.companyId;
+  const sSignup = sSupplier.json<SignupPendingResponse>();
+  supplierUserId = sSignup.user.id;
+  supplierCompanyId = sSignup.user.companyId;
 
   const sOutsider = await app.inject({
     method: 'POST',
@@ -75,9 +78,49 @@ before(async () => {
     },
   });
   assert.equal(sOutsider.statusCode, 201);
-  const oBody = sOutsider.json<AuthSessionResponse>();
-  outsiderToken = oBody.accessToken;
-  outsiderCompanyId = oBody.user.companyId;
+  const oSignup = sOutsider.json<SignupPendingResponse>();
+  outsiderCompanyId = oSignup.user.companyId;
+
+  const db = getDb()!;
+  for (const cid of [buyerCompanyId, supplierCompanyId, outsiderCompanyId]) {
+    await db
+      .update(companies)
+      .set({
+        verified: true,
+        accountStatus: 'ACTIVE',
+        subscriptionTier: 'GROWTH',
+        buyerLeadLimit: 20,
+        buyerLeadRemaining: 20,
+        supplierLeadLimit: 10,
+        supplierLeadRemaining: 10,
+        companyContactLimit: 10,
+        companyContactRemaining: 10,
+        companyViewLimit: 10,
+        subscriptionUnlockCredits: 10,
+      })
+      .where(eq(companies.id, cid));
+  }
+
+  const lBuyer = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/login',
+    payload: { email: `v4_buyer_${suffix}@sofons.tech`, password: 'Password123' },
+  });
+  buyerToken = lBuyer.json<AuthSessionResponse>().accessToken;
+
+  const lSupplier = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/login',
+    payload: { email: supplierEmail, password: 'Password123' },
+  });
+  supplierToken = lSupplier.json<AuthSessionResponse>().accessToken;
+
+  const lOutsider = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/login',
+    payload: { email: `v4_outsider_${suffix}@sofons.tech`, password: 'Password123' },
+  });
+  outsiderToken = lOutsider.json<AuthSessionResponse>().accessToken;
 });
 
 after(async () => {
@@ -181,8 +224,12 @@ test('V4 Contact Unlock Billing, Viewed Companies, Dynamic Privacy-Safe Company 
   const inq1 = inqRes1.json<{ data: TradeInquiry }>().data;
   assert.equal(inq1.contactUnlocked, false);
   assert.equal(inq1.counterpartyEmail, undefined);
+  assert.ok(inq1.counterpartyContact.includes('*'));
+  assert.ok(inq1.counterpartyCompany.includes('*'));
+  assert.equal(inq1.counterpartyContact.includes('Elena'), false);
+  assert.equal(inq1.counterpartyCompany.includes('Helvetia'), false);
 
-  // Unlock 1 -> deducts 1 credit (10 -> 9) and reveals email/phone
+  // Unlock 1 -> deducts 1 credit (10 -> 9) and reveals email/phone + unmasked identity
   const unlockRes = await app.inject({
     method: 'POST',
     url: `/api/v1/inquiries/${inq1.id}/unlock-contact`,
@@ -191,6 +238,8 @@ test('V4 Contact Unlock Billing, Viewed Companies, Dynamic Privacy-Safe Company 
   assert.equal(unlockRes.statusCode, 200);
   const unlockedInq = unlockRes.json<{ data: TradeInquiry }>().data;
   assert.equal(unlockedInq.contactUnlocked, true);
+  assert.equal(unlockedInq.counterpartyContact, 'Dr. Elena Meier');
+  assert.equal(unlockedInq.counterpartyCompany, 'Helvetia FineChem AG');
   assert.equal(unlockedInq.counterpartyEmail, supplierEmail);
   assert.equal(unlockedInq.counterpartyPhone, supplierPhone);
 
@@ -244,7 +293,7 @@ test('V4 Contact Unlock Billing, Viewed Companies, Dynamic Privacy-Safe Company 
     headers: { authorization: `Bearer ${buyerToken}` },
   });
   assert.equal(zeroCreditRes.statusCode, 403);
-  assert.equal(zeroCreditRes.json<ProblemDetails>().code, 'FORBIDDEN');
+  assert.equal(zeroCreditRes.json<ProblemDetails>().code, 'QUOTA_EXCEEDED');
 
   // 4. Viewed Companies & Dynamic Profile now include Supplier with unlocked contacts
   const unlockedAfterRes = await app.inject({

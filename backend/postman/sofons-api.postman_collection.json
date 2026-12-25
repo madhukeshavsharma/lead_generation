@@ -592,6 +592,217 @@
           }
         }
       ]
+    },
+    {
+      "name": "14. Favorites (Leads & Smart Matches)",
+      "item": [
+        {
+          "name": "List Company Favorites",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/favorites", "host": ["{{baseUrl}}"], "path": ["api", "v1", "favorites"] }
+          }
+        },
+        {
+          "name": "Add Lead or Match to Favorites",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceType\": \"LEAD_DIRECTORY\",\n  \"itemId\": \"prod_123\",\n  \"itemKind\": \"SUPPLIER_OFFER\",\n  \"title\": \"Sitagliptin Phosphate Monohydrate API (USP)\",\n  \"category\": \"APIs\",\n  \"casNumber\": \"654671-77-9\",\n  \"gradeOrFiling\": \"USP · DMF / CEP\",\n  \"quantityLabel\": \"MOQ 25 KG\",\n  \"location\": \"Hyderabad, India\",\n  \"incoterms\": \"FOB / CIF\",\n  \"timeline\": \"14 days lead time\",\n  \"verified\": true,\n  \"summary\": \"WHO-GMP manufactured API grade.\",\n  \"highlights\": [\"Purity >= 99.5%\"],\n  \"partnerUserId\": \"usr_partner\",\n  \"partnerCompanyId\": \"cmp_partner\",\n  \"partnerCompany\": \"Partner Pharma Ltd\",\n  \"partnerContact\": \"Partner Trade Desk\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/favorites", "host": ["{{baseUrl}}"], "path": ["api", "v1", "favorites"] }
+          }
+        },
+        {
+          "name": "Remove Favorite (by Favorite ID or Item ID)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/favorites/prod_123", "host": ["{{baseUrl}}"], "path": ["api", "v1", "favorites", "prod_123"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "15. Subscriptions, Quotas & Admin Verification",
+      "item": [
+        {
+          "name": "List Subscription Plans (Public)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/subscription/plans", "host": ["{{baseUrl}}"], "path": ["api", "v1", "subscription", "plans"] }
+          }
+        },
+        {
+          "name": "Get Company Subscription & Remaining Quotas",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/subscription", "host": ["{{baseUrl}}"], "path": ["api", "v1", "subscription"] }
+          }
+        },
+        {
+          "name": "Upgrade Subscription Plan",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"tier\": \"STARTER\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/subscription/upgrade", "host": ["{{baseUrl}}"], "path": ["api", "v1", "subscription", "upgrade"] }
+          }
+        },
+        {
+          "name": "Admin: Verify Account & Assign Subscription Quotas",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"verified\": true,\n  \"tier\": \"FREE\",\n  \"notes\": \"Verified for Free Tier trading access.\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/subscriptions/{{companyId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "subscriptions", "{{companyId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "16. Admin Portal Operations",
+      "item": [
+        {
+          "name": "Admin: Check If Admin Exists",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/exists", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "exists"] }
+          }
+        },
+        {
+          "name": "Admin: Create Single Admin Account (Max 1)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Sofons Super Admin\",\n  \"email\": \"admin@sofons.com\",\n  \"companyName\": \"Sofons Operations Console (zcel India LLP)\",\n  \"password\": \"Password123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/create", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "create"] }
+          }
+        },
+        {
+          "name": "Admin: Change Admin Password",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"Password123\",\n  \"newPassword\": \"NewPassword123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/change-password", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "change-password"] }
+          }
+        },
+        {
+          "name": "Admin: Overview KPIs",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/overview", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "overview"] }
+          }
+        },
+        {
+          "name": "Admin: List Accounts & Verification Queue",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/accounts?accountStatus=PENDING_VERIFICATION", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "accounts"], "query": [{ "key": "accountStatus", "value": "PENDING_VERIFICATION" }] }
+          }
+        },
+        {
+          "name": "Admin: Get Full Company Dossier",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/accounts/{{companyId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "accounts", "{{companyId}}"] }
+          }
+        },
+        {
+          "name": "Admin: Update Account Status (Approve / Suspend / Hold)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"accountStatus\": \"ACTIVE\",\n  \"reason\": \"Verified company credentials.\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/accounts/{{companyId}}/status", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "accounts", "{{companyId}}", "status"] }
+          }
+        },
+        {
+          "name": "Admin: List & Moderate Catalog Listings",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/listings?kind=ALL&category=ALL", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "listings"], "query": [{ "key": "kind", "value": "ALL" }, { "key": "category", "value": "ALL" }] }
+          }
+        },
+        {
+          "name": "Admin: List Reported Inquiries",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/moderation/reports", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "moderation", "reports"] }
+          }
+        },
+        {
+          "name": "Admin: List Support Tickets",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/support/tickets?status=ALL", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "support", "tickets"], "query": [{ "key": "status", "value": "ALL" }] }
+          }
+        },
+        {
+          "name": "Admin: Create Support Ticket",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Accept", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"PARTNER_COMPLIANCE\",\n  \"priority\": \"HIGH\",\n  \"status\": \"OPEN\",\n  \"subject\": \"Compliance document review required\",\n  \"description\": \"Opened by Admin to request updated GMP certification.\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/support/tickets", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "support", "tickets"] }
+          }
+        },
+        {
+          "name": "Admin: List Public Contact Requests",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/support/contacts?topic=ALL", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "support", "contacts"], "query": [{ "key": "topic", "value": "ALL" }] }
+          }
+        },
+        {
+          "name": "Admin: Platform Audit Logs",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": { "raw": "{{baseUrl}}/api/v1/admin/audit-logs", "host": ["{{baseUrl}}"], "path": ["api", "v1", "admin", "audit-logs"] }
+          }
+        }
+      ]
     }
   ]
 }

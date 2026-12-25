@@ -3,7 +3,7 @@ import { after, before, test } from 'node:test';
 import { eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../app.js';
-import type { AuthSessionResponse } from '../contracts/auth.js';
+import type { AuthSessionResponse, SignupPendingResponse } from '../contracts/auth.js';
 import type { ProblemDetails } from '../contracts/common.js';
 import type { TradeInquiry } from '../contracts/inquiries.js';
 import type { TradeLeadItem } from '../contracts/leads.js';
@@ -42,10 +42,9 @@ before(async () => {
     },
   });
   assert.equal(sBuyer.statusCode, 201);
-  const bBody = sBuyer.json<AuthSessionResponse>();
-  buyerToken = bBody.accessToken;
-  buyerUserId = bBody.user.id;
-  buyerCompanyId = bBody.user.companyId;
+  const bSignup = sBuyer.json<SignupPendingResponse>();
+  buyerUserId = bSignup.user.id;
+  buyerCompanyId = bSignup.user.companyId;
 
   const sSupplier = await app.inject({
     method: 'POST',
@@ -59,10 +58,9 @@ before(async () => {
     },
   });
   assert.equal(sSupplier.statusCode, 201);
-  const sBody = sSupplier.json<AuthSessionResponse>();
-  supplierToken = sBody.accessToken;
-  supplierUserId = sBody.user.id;
-  supplierCompanyId = sBody.user.companyId;
+  const sSignup = sSupplier.json<SignupPendingResponse>();
+  supplierUserId = sSignup.user.id;
+  supplierCompanyId = sSignup.user.companyId;
 
   const sOutsider = await app.inject({
     method: 'POST',
@@ -75,9 +73,47 @@ before(async () => {
     },
   });
   assert.equal(sOutsider.statusCode, 201);
-  const oBody = sOutsider.json<AuthSessionResponse>();
-  outsiderToken = oBody.accessToken;
-  outsiderCompanyId = oBody.user.companyId;
+  const oSignup = sOutsider.json<SignupPendingResponse>();
+  outsiderCompanyId = oSignup.user.companyId;
+
+  const db = getDb()!;
+  for (const cid of [buyerCompanyId, supplierCompanyId, outsiderCompanyId]) {
+    await db
+      .update(companies)
+      .set({
+        verified: true,
+        accountStatus: 'ACTIVE',
+        subscriptionTier: 'FREE',
+        buyerLeadLimit: 10,
+        buyerLeadRemaining: 10,
+        supplierLeadLimit: 1,
+        supplierLeadRemaining: 1,
+        companyContactLimit: 5,
+        companyContactRemaining: 5,
+      })
+      .where(eq(companies.id, cid));
+  }
+
+  const lBuyer = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/login',
+    payload: { email: `v3_buyer_${suffix}@sofons.tech`, password: 'Password123' },
+  });
+  buyerToken = lBuyer.json<AuthSessionResponse>().accessToken;
+
+  const lSupplier = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/login',
+    payload: { email: `v3_supplier_${suffix}@sofons.tech`, password: 'Password123' },
+  });
+  supplierToken = lSupplier.json<AuthSessionResponse>().accessToken;
+
+  const lOutsider = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/login',
+    payload: { email: `v3_outsider_${suffix}@sofons.tech`, password: 'Password123' },
+  });
+  outsiderToken = lOutsider.json<AuthSessionResponse>().accessToken;
 });
 
 after(async () => {

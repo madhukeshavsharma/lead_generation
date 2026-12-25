@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AccountStatusSchema, SubscriptionSummarySchema } from './subscription.js';
 
 export const ALLOWED_BUSINESS_CATEGORIES = ['Chemical', 'APIs', 'Pharma'] as const;
 export const BusinessCategorySchema = z.enum(ALLOWED_BUSINESS_CATEGORIES);
@@ -51,6 +52,9 @@ export const UserProfileSchema = z.object({
   country: z.string().nullable(),
   bio: z.string().nullable(),
   emailVerified: z.boolean(),
+  role: z.enum(['MEMBER', 'ADMIN']).optional(),
+  accountStatus: AccountStatusSchema.default('ACTIVE'),
+  subscription: SubscriptionSummarySchema.optional(),
   businessDetails: BusinessDetailsSchema.optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -117,6 +121,15 @@ export interface AuthSessionResponse {
   accessToken: string;
   user: UserProfile;
 }
+
+export interface SignupPendingResponse {
+  pendingVerification: true;
+  accountStatus: 'PENDING_VERIFICATION';
+  message: string;
+  user: UserProfile;
+}
+
+export type SignupResponse = AuthSessionResponse | SignupPendingResponse;
 
 export const UploadProfileDocumentSchema = z.object({
   id: z.string().trim().min(1).max(64).optional(),

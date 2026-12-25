@@ -20,6 +20,15 @@ export interface NotificationItem {
   createdAt: string;
 }
 
+export const EVENTS_POLL_INTERVAL_MS = 10 * 60 * 1000;
+
+export interface EventsPollResponse {
+  data: NotificationItem[];
+  unreadCount: number;
+  serverTime: string;
+  pollIntervalMs: number;
+}
+
 export const VerificationStatusSchema = z.enum(['PENDING', 'VERIFIED', 'REJECTED']);
 export type VerificationStatus = z.infer<typeof VerificationStatusSchema>;
 

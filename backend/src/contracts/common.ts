@@ -20,12 +20,22 @@ export const ERROR_CODES = {
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   UNAUTHORIZED: 'UNAUTHORIZED',
   FORBIDDEN: 'FORBIDDEN',
+  ACCOUNT_PENDING_VERIFICATION: 'ACCOUNT_PENDING_VERIFICATION',
+  QUOTA_EXCEEDED: 'QUOTA_EXCEEDED',
   NOT_FOUND: 'NOT_FOUND',
   CONFLICT: 'CONFLICT',
   RATE_LIMITED: 'RATE_LIMITED',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
   SERVICE_UNAVAILABLE: 'SERVICE_UNAVAILABLE',
 } as const;
+
+export const QuotaTypeSchema = z.enum([
+  'BUYER_LEAD',
+  'SUPPLIER_LEAD',
+  'COMPANY_CONTACT',
+  'COMPANY_VIEW',
+]);
+export type QuotaType = z.infer<typeof QuotaTypeSchema>;
 
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
 
@@ -40,6 +50,7 @@ export const ProblemDetailsSchema = z.object({
   status: z.number().int(),
   detail: z.string(),
   code: z.string(),
+  quotaType: QuotaTypeSchema.optional(),
   requestId: z.string().optional(),
   errors: z.array(FieldErrorSchema).optional(),
 });

@@ -42,8 +42,20 @@ export const companies = pgTable('companies', {
   packagingColdChain: varchar('packaging_cold_chain', { length: 180 }).notNull().default(''),
   primaryCasNumbers: varchar('primary_cas_numbers', { length: 400 }).notNull().default(''),
   verified: boolean('verified').notNull().default(false),
+  accountStatus: varchar('account_status', { length: 32 }).notNull().default('PENDING_VERIFICATION'),
   kycStatus: varchar('kyc_status', { length: 24 }).notNull().default('UNSUBMITTED'),
-  subscriptionUnlockCredits: integer('subscription_unlock_credits').notNull().default(10),
+  subscriptionTier: varchar('subscription_tier', { length: 24 }).notNull().default('PENDING'),
+  buyerLeadLimit: integer('buyer_lead_limit').notNull().default(0),
+  buyerLeadRemaining: integer('buyer_lead_remaining').notNull().default(0),
+  supplierLeadLimit: integer('supplier_lead_limit').notNull().default(0),
+  supplierLeadRemaining: integer('supplier_lead_remaining').notNull().default(0),
+  companyContactLimit: integer('company_contact_limit').notNull().default(0),
+  companyContactRemaining: integer('company_contact_remaining').notNull().default(0),
+  companyViewLimit: integer('company_view_limit').notNull().default(0),
+  subscriptionUnlockCredits: integer('subscription_unlock_credits').notNull().default(0),
+  subscriptionUpdatedAt: timestamp('subscription_updated_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
@@ -348,6 +360,7 @@ export const supportTickets = pgTable(
     description: varchar('description', { length: 2000 }).notNull(),
     referenceCode: varchar('reference_code', { length: 40 }),
     latestResponse: text('latest_response'),
+    createdByAdmin: boolean('created_by_admin').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
@@ -391,4 +404,45 @@ export const auditLogs = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index('audit_logs_company_created_idx').on(table.companyId, table.createdAt)],
+);
+
+export const favoriteLeads = pgTable(
+  'favorite_leads',
+  {
+    id: varchar('id', { length: 64 }).primaryKey(),
+    companyId: varchar('company_id', { length: 64 })
+      .notNull()
+      .references(() => companies.id, { onDelete: 'cascade' }),
+    userId: varchar('user_id', { length: 64 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    sourceType: varchar('source_type', { length: 24 }).notNull(),
+    itemId: varchar('item_id', { length: 64 }).notNull(),
+    itemKind: varchar('item_kind', { length: 32 }).notNull(),
+    title: varchar('title', { length: 180 }).notNull(),
+    category: varchar('category', { length: 32 }).notNull(),
+    casNumber: varchar('cas_number', { length: 80 }).notNull().default(''),
+    gradeOrFiling: varchar('grade_or_filing', { length: 160 }).notNull().default(''),
+    quantityLabel: varchar('quantity_label', { length: 80 }).notNull().default(''),
+    location: varchar('location', { length: 160 }).notNull().default(''),
+    incoterms: varchar('incoterms', { length: 40 }).notNull().default(''),
+    timeline: varchar('timeline', { length: 80 }).notNull().default(''),
+    verified: boolean('verified').notNull().default(false),
+    summary: varchar('summary', { length: 2000 }).notNull().default(''),
+    highlights: jsonb('highlights').$type<string[]>().notNull().default([]),
+    partnerUserId: varchar('partner_user_id', { length: 64 }).notNull(),
+    partnerCompanyId: varchar('partner_company_id', { length: 64 }).notNull(),
+    partnerCompany: varchar('partner_company', { length: 160 }).notNull(),
+    partnerContact: varchar('partner_contact', { length: 120 }).notNull(),
+    matchScore: integer('match_score'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('favorite_leads_company_source_item_uidx').on(
+      table.companyId,
+      table.sourceType,
+      table.itemId,
+    ),
+    index('favorite_leads_company_created_idx').on(table.companyId, table.createdAt),
+  ],
 );

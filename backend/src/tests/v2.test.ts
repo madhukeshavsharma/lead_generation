@@ -3,7 +3,7 @@ import { after, before, test } from 'node:test';
 import { eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../app.js';
-import type { AuthSessionResponse } from '../contracts/auth.js';
+import type { AuthSessionResponse, SignupPendingResponse } from '../contracts/auth.js';
 import type { BuyerRequirement } from '../contracts/buyerCatalog.js';
 import type { SupplierProduct } from '../contracts/catalog.js';
 import type { ProblemDetails } from '../contracts/common.js';
@@ -37,9 +37,7 @@ before(async () => {
     },
   });
   assert.equal(signupA.statusCode, 201);
-  const bodyA = signupA.json<AuthSessionResponse>();
-  tokenA = bodyA.accessToken;
-  companyIdA = bodyA.user.companyId;
+  companyIdA = signupA.json<SignupPendingResponse>().user.companyId;
 
   const signupB = await app.inject({
     method: 'POST',
@@ -52,9 +50,37 @@ before(async () => {
     },
   });
   assert.equal(signupB.statusCode, 201);
-  const bodyB = signupB.json<AuthSessionResponse>();
-  tokenB = bodyB.accessToken;
-  companyIdB = bodyB.user.companyId;
+  companyIdB = signupB.json<SignupPendingResponse>().user.companyId;
+
+  const db = getDb()!;
+  for (const cid of [companyIdA, companyIdB]) {
+    await db
+      .update(companies)
+      .set({
+        verified: true,
+        accountStatus: 'ACTIVE',
+        subscriptionTier: 'STARTER',
+        buyerLeadLimit: 25,
+        buyerLeadRemaining: 25,
+        supplierLeadLimit: 10,
+        supplierLeadRemaining: 10,
+      })
+      .where(eq(companies.id, cid));
+  }
+
+  const loginA = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/login',
+    payload: { email: EMAIL_A, password: 'Password123' },
+  });
+  tokenA = loginA.json<AuthSessionResponse>().accessToken;
+
+  const loginB = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/login',
+    payload: { email: EMAIL_B, password: 'Password123' },
+  });
+  tokenB = loginB.json<AuthSessionResponse>().accessToken;
 });
 
 after(async () => {

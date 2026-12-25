@@ -18,7 +18,7 @@ const EnvSchema = z
     LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
-    CORS_ORIGIN: z.string().default('http://localhost:5173'),
+    CORS_ORIGIN: z.string().default('http://localhost:5173,http://localhost:3000'),
     DATABASE_URL: z.string().url().optional(),
     REDIS_URL: z.string().url().optional(),
     JWT_ACCESS_SECRET: z.string().min(32).default(DEFAULT_DEV_ACCESS_SECRET),

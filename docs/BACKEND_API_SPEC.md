@@ -1,8 +1,8 @@
 # Sofons Backend API & Functional Specification
 
-> **Purpose:** Complete backend implementation blueprint derived directly from all `frontend/` contracts (`frontend/src/shared/contracts/*`), HTTP gateways (`frontend/src/shared/api/http*Client.ts`), mock adapters, and UI workflows.
+> **Purpose:** Complete backend implementation blueprint derived directly from all `client/` contracts (`client/src/shared/contracts/*`), HTTP gateways (`client/src/shared/api/http*Client.ts`), mock adapters, and UI workflows.
 >
-> **Maintenance Rule:** Whenever a frontend feature is added or updated and requires backend support (new endpoints, request/response fields, validation rules, error codes, or business logic), **update both the relevant feature section and the Changelog in this document**.
+> **Maintenance Rule:** Whenever a client feature is added or updated and requires backend support (new endpoints, request/response fields, validation rules, error codes, or business logic), **update both the relevant feature section and the Changelog in this document**.
 
 ---
 
@@ -11,9 +11,9 @@
 - **Base URL Prefix:** `/api/v1` (configured via `VITE_API_BASE_URL` or `APP_CONFIG.API_PREFIX`)
 - **Service Identity:** `sofons-api` | Domain: `sofons.tech` | Company: `zcel India LLP`, Bengaluru, India
 - **Authentication Transport:**
-  - Short-lived JWT Access Token returned in JSON (`accessToken`) and stored in frontend memory; sent on protected calls via `Authorization: Bearer <accessToken>`.
+  - Short-lived JWT Access Token returned in JSON (`accessToken`) and stored in client memory; sent on protected calls via `Authorization: Bearer <accessToken>`.
   - Refresh token persisted in an `HttpOnly`, `SameSite`, `Secure` (in production) cookie; browser requests send `credentials: 'include'`.
-  - CORS must enable `credentials: true` and allowlist frontend origin(s) via `CORS_ORIGIN`.
+  - CORS must enable `credentials: true` and allowlist client origin(s) via `CORS_ORIGIN`.
 - **Canonical Entity Identification (Strict Rule):**
   - Every user (`id`, `counterpartyUserId`, `senderId`, `contactUserId`) and every company (`companyId`, `counterpartyCompanyId`) **must** be identified, persisted, queried, and linked by immutable unique ID — **never** by mutable company names, person names, or URL slugs.
 - **Unified Dual-Side Accounts:**
@@ -42,7 +42,7 @@
 
 ## 2. 5-Version Backend Delivery Roadmap (V1 – V5)
 
-All frontend requirements are organized into **5 progressive vertical backend releases** so you can ship and connect `backend/` incrementally while keeping existing `frontend/` gateways (`VITE_USE_MOCK_API`) green at each stage:
+All client requirements are organized into **5 progressive vertical backend releases** so you can ship and connect `backend/` incrementally while keeping existing `client/` gateways (`VITE_USE_MOCK_API`) green at each stage:
 
 | Version | Milestone Name | API Endpoints & Backend Deliverables | Core PostgreSQL Tables | Verification Gate |
 | :--- | :--- | :--- | :--- | :--- |
@@ -56,7 +56,7 @@ All frontend requirements are organized into **5 progressive vertical backend re
 
 ## 2A. Endpoint Summary Index
 
-| Version | Module | Method & Path | Auth | Implemented In `backend/`? | Frontend Client |
+| Version | Module | Method & Path | Auth | Implemented In `backend/`? | Client Integration |
 |---|---|---|---|---|---|
 | **V1** | Health | `GET /api/v1/health` | Public | Yes | `health.ts` |
 | **V1** | Readiness | `GET /api/v1/ready` | Public | Yes | - |
@@ -98,8 +98,11 @@ All frontend requirements are organized into **5 progressive vertical backend re
 | **V4** | Support | `GET /api/v1/support/tickets` | Bearer | Yes | `httpSupportClient.ts` |
 | **V4** | Support | `POST /api/v1/support/tickets` | Bearer | Yes | `httpSupportClient.ts` |
 | **V4** | Support | `PATCH /api/v1/support/tickets/:id/resolve` | Bearer | Yes | `httpSupportClient.ts` |
-| **V5** | Real-Time Events | `GET /api/v1/events`, `GET /api/v1/notifications`, `PATCH /api/v1/notifications/:id/read`, `PATCH /api/v1/notifications/read-all` | Bearer | Yes | Notification tray & SSE stream |
+| **V5** | Real-Time Events | `GET /api/v1/events`, `GET /api/v1/notifications`, `PATCH /api/v1/notifications/:id/read`, `PATCH /api/v1/notifications/read-all` | Bearer | Yes | Notification tray (10-minute `/events` poll + SSE) |
 | **V5** | KYC & Audit | `GET /api/v1/kyc/status`, `POST /api/v1/kyc/submit`, `GET /api/v1/audit-logs`, Admin `/admin/kyc/*` | Bearer / Admin | Yes | Verified partner & compliance badges |
+| **V5+** | Saved Favorites | `GET /api/v1/favorites`, `POST /api/v1/favorites`, `DELETE /api/v1/favorites/:id` | Bearer | Yes | `httpFavoritesClient.ts`, `FavoritesPage.tsx` |
+| **V5+** | Subscriptions & Hold | `GET /api/v1/subscription`, `GET /api/v1/subscription/plans`, `POST /api/v1/subscription/upgrade`, `PATCH /api/v1/admin/subscriptions/:companyId` | Bearer / Admin | Yes | `httpSubscriptionClient.ts`, `UpgradeSubscriptionModal.tsx` |
+| **V5+** | Admin Portal | `GET /api/v1/admin/overview`, `/admin/accounts*`, `/admin/listings*`, `/admin/moderation/reports*`, `/admin/support/tickets*`, `/admin/audit-logs` | Admin (`role = ADMIN`) | Yes | Standalone `admin/` React console (`:3000`) |
 
 ---
 
@@ -577,8 +580,41 @@ Currently computed dynamically on the frontend in `companyProfileService.ts` by 
 1. **`GET /api/v1/leads`** *(currently hardcoded in `LeadsPage.tsx` `sampleLeads` + `LEAD_PARTNER_META`)*
    - Query params: `?q=...&kind=ALL|BUYER_NEED|SUPPLIER_OFFER&category=ALL|Chemical|APIs|Pharma`
    - Must return `id`, `kind`, `title`, `category`, `casNumber`, `gradeOrFiling`, `quantityLabel`, `location`, `incoterms`, `timeline`, `verified`, `summary`, `highlights[]`, plus canonical partner metadata `{ partnerUserId, partnerCompanyId, partnerCompany, partnerContact }` and `alreadyConnected` boolean for authenticated callers so connecting persists server-side instead of relying solely on `localStorage` (`sofons_connected_leads_v1`).
+   - **Own-Listing Exclusion Rule:** When an authenticated Bearer token is provided, the server MUST exclude supplier products and buyer requirements belonging to the viewer's own `companyId` from both `GET /api/v1/leads` and `GET /api/v1/matches` (`counterpartyCompanyId !== viewerCompanyId`).
 2. **`GET /api/v1/activity-feed`** *(currently static in `GuestActivityToast.tsx`)*
    - Public anonymized ticker events (`{ id, kind: 'DEAL_CLOSED' | 'BUYER_LEAD' | 'SUPPLIER_LEAD', badge, title, detail, timeAgo, targetRoute }`) without leaking company/user PII.
+
+---
+
+### Module K2 — Saved Favorites (`/api/v1/favorites`)
+
+1. **`GET /api/v1/favorites`** (Bearer Auth)
+   - Returns `{ "data": FavoriteLeadItem[] }` ordered newest first, enriched dynamically with live `alreadyConnected` status against existing company inquiries.
+2. **`POST /api/v1/favorites`** (Bearer Auth)
+   - Body: `{ sourceType: 'LEAD_DIRECTORY' | 'SMART_MATCH', itemId, itemKind, title, category: 'Chemical' | 'APIs' | 'Pharma', casNumber?, gradeOrFiling?, quantityLabel?, location?, incoterms?, timeline?, verified, summary?, highlights?, partnerUserId, partnerCompanyId, partnerCompany, partnerContact, matchScore? }`
+   - Rejects favoriting the caller's own `companyId` (`400 Bad Request`).
+   - Idempotent per `(companyId, sourceType, itemId)`: returns `{ "data": FavoriteLeadItem }` (`201 Created` on insert, `200 OK` if already saved).
+3. **`DELETE /api/v1/favorites/:id`** (Bearer Auth)
+   - Removes a saved favorite scoped to `companyId`, accepting either canonical `fav_...` record ID or raw `itemId` (`prod_...`, `req_...`, `match_...`); returns `204 No Content` (`404` if not found).
+
+---
+
+### Module K3 — Account Verification Hold & Metered Subscriptions (`/api/v1/subscription`)
+
+1. **Account Hold Until Verification:**
+   - `POST /api/v1/auth/signup` creates the company in `PENDING_VERIFICATION` state (`verified: false`, `subscriptionTier: 'PENDING'`, all quotas `0`) and returns `201` with `{ pendingVerification: true, accountStatus: 'PENDING_VERIFICATION', message, user }` (no active JWT/refresh session issued).
+   - `POST /api/v1/auth/login` rejects unverified accounts with `403 ACCOUNT_PENDING_VERIFICATION`. When an admin verifies the company (`verified = true` via future admin portal or `/admin/subscriptions/:companyId`), the **Free Tier** automatically activates (`10` Buyer Leads, `1` Supplier Lead, `1` Company Contact, `0` Company Views).
+2. **`GET /api/v1/subscription` & `GET /api/v1/subscription/plans`**
+   - Returns live `SubscriptionSummary` (`accountStatus`, `tier`, `planName`, `{ limit, remaining, used }` per meter) and available upgrade tiers (`FREE`, `STARTER`, `GROWTH`, `ENTERPRISE`).
+3. **`POST /api/v1/subscription/upgrade`** (Bearer Auth)
+   - Body: `{ "tier": "STARTER" | "GROWTH" | "ENTERPRISE" }` — Top-ups buyer lead, supplier lead, company contact, and company view allowances on the company record.
+4. **`PATCH /api/v1/admin/subscriptions/:companyId`** (Admin Auth)
+   - Verifies company accounts and/or assigns explicit tier & quota overrides for external Admin Portal workflows.
+5. **Atomic Quota Deduction Rules (`403 QUOTA_EXCEEDED` + `quotaType`):**
+   - `POST /api/v1/requirements` deducts `1` from `buyer_lead_remaining` (`quotaType: 'BUYER_LEAD'`).
+   - `POST /api/v1/products` deducts `1` from `supplier_lead_remaining` (`quotaType: 'SUPPLIER_LEAD'`).
+   - `POST /api/v1/inquiries` (new company contact) deducts `1` from `company_contact_remaining` (`quotaType: 'COMPANY_CONTACT'`).
+   - `POST /api/v1/inquiries/:id/unlock-contact` (new company view) deducts `1` from `subscription_unlock_credits` (`quotaType: 'COMPANY_VIEW'`).
 
 ---
 
@@ -603,6 +639,7 @@ Currently computed dynamically on the frontend in `companyProfileService.ts` by 
 9. `contact_unlocks` (idempotency & subscription billing audit log keyed by `(viewer_company_id, inquiry_id, target_company_id)`)
 10. `support_tickets` (`id`, `ticket_number`, `company_id` FK, `user_id` FK, `category`, `priority`, `status`, `subject`, `description`, `reference_code`, `latest_response`, timestamps)
 11. `public_contact_submissions` (from `POST /api/v1/contact`)
+12. `favorite_leads` (`id` `fav_...`, `company_id` FK, `user_id` FK, `source_type`, `item_id`, `item_kind`, `title`, `category`, partner metadata snapshots, unique index `(company_id, source_type, item_id)`, `created_at`)
 
 ---
 
@@ -614,3 +651,10 @@ Currently computed dynamically on the frontend in `companyProfileService.ts` by 
 - **v1.4 (2026-12-19 — V3 Backend Implemented):** Implemented and verified all V3 routes (`/matches/*`, `/inquiries/*` excluding V4 contact unlock) with `trade_matches`, `inquiries`, and `inquiry_messages` PostgreSQL tables, weighted compatibility scoring, reply-lock gating, triage decisions, moderation, and irreversible deal status enforcement.
 - **v1.5 (2026-12-19 — V4 Backend Implemented):** Implemented and verified all V4 routes (`POST /inquiries/:id/unlock-contact` with idempotent credit deduction, `GET /companies/unlocked`, `GET /companies/:companyId`, `POST/DELETE /profile/documents`, and `/support/tickets/*`) with `contact_unlocks` and `support_tickets` PostgreSQL tables.
 - **v1.6 (2026-12-19 — V5 Backend Implemented):** Implemented and verified all V5 routes (`GET /events` SSE stream, `/notifications/*`, `/kyc/status`, `/kyc/submit`, Admin RBAC `/admin/kyc/*`, and `/audit-logs`) with `notifications`, `audit_logs`, document compliance review fields, and user `ADMIN | MEMBER` RBAC.
+- **v1.7 (2026-12-19 — 10-Minute `/events` Polling):** Updated `GET /api/v1/events` to support `Accept: application/json` returning `{ data, unreadCount, serverTime, pollIntervalMs: 600000 }` (`EVENTS_POLL_INTERVAL_MS = 10 * 60 * 1000`) alongside `text/event-stream` SSE; updated frontend `NotificationsBell.tsx` + `eventsGateway` to poll `/events` every **10 minutes**.
+- **v1.8 (2026-12-25 — Pre-Unlock Inquiry Identity Masking):** Updated `/api/v1/inquiries` mapping so `counterpartyCompany`, `counterpartyContact`, city location, and counterparty `senderName` are masked with stars (`*`) while `contactUnlocked === false` and revealed only after `POST /api/v1/inquiries/:id/unlock-contact`.
+- **v1.9 (2026-12-25 — Saved Favorites & Own-Listing Exclusion):** Added `/api/v1/favorites` (`GET`, `POST`, `DELETE`) backed by `favorite_leads` PostgreSQL table (`0006_huge_zarek.sql`) with idempotent saving, `alreadyConnected` hydration, and rejection of own-company favorites; added mandatory own-listing exclusion (`companyId !== viewerCompanyId`) across both `GET /api/v1/leads` and `GET /api/v1/matches`.
+- **v1.10 (2026-12-25 — Account Verification Hold & Subscription Quotas):** Added pre-verification account hold on `POST /api/v1/auth/signup` & `POST /api/v1/auth/login` (`403 ACCOUNT_PENDING_VERIFICATION`), Free Tier defaults upon verification (`10` Buyer Leads, `1` Supplier Lead, `1` Company Contact, `0` Company Views) via migration `0007_windy_kylun.sql`, `/api/v1/subscription*` + `/api/v1/admin/subscriptions/:companyId`, and atomic `403 QUOTA_EXCEEDED` enforcement across requirements, products, company contacts, and company contact/profile views.
+- **v1.11 (2026-12-25 — Standalone Admin Portal & Admin Operations API):** Exposed `role` (`MEMBER | ADMIN`) on `UserProfile` and added `/api/v1/admin/overview`, `/accounts*`, `/listings*`, `/moderation/reports*`, `/support/tickets*`, and `/audit-logs` endpoints consumed by the standalone React Admin Console (`admin/`, port `3000`).
+- **v1.12 (2026-12-25 — Admin Support Tickets Enrichment, Creation & Public Contact Requests):** Enriched `GET /api/v1/admin/support/tickets` with `userName` (displaying `Admin` for admin-created tickets), `userPhone`, `createdByAdmin`, and `priority`/`category`/`q` filtering; added `POST /api/v1/admin/support/tickets` (`0008_eager_arachne.sql`), `GET /api/v1/admin/support/contacts`, `publicContactsCount` on `/admin/overview`, and admin self-hold/self-suspension protection.
+- **v1.13 (2026-12-25 — Single-Admin Creation Limit & Admin Password Change):** Added `GET /api/v1/admin/exists` and `POST /api/v1/admin/create` enforcing a strict **maximum 1 admin account** limit (`409 CONFLICT` if an admin already exists), and added `POST /api/v1/admin/change-password` (`requireAdmin`) for administrator password updates.

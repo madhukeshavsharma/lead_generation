@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import { and, asc, desc, eq, gte, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, or } from 'drizzle-orm';
 import type { ALLOWED_BUSINESS_CATEGORIES } from '../../contracts/auth.js';
 import { ERROR_CODES } from '../../contracts/common.js';
 import type {
@@ -23,10 +23,33 @@ import {
 import { generatePrefixedId } from '../../shared/crypto.js';
 import { AppError } from '../../shared/errors.js';
 import { emitCompanyNotification, recordAuditLog } from '../events/notifications.service.js';
+import { consumeCompanyQuota } from '../subscription/subscription.service.js';
 
 type AllowedCategory = (typeof ALLOWED_BUSINESS_CATEGORIES)[number];
 type InquiryRow = typeof inquiries.$inferSelect;
 type MessageRow = typeof inquiryMessages.$inferSelect;
+
+function maskNameWithStars(value: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return '****';
+  if (trimmed.includes('*')) return trimmed;
+  return trimmed
+    .split(/\s+/)
+    .map((word) => {
+      if (word.length <= 1) return '*';
+      const starCount = Math.min(Math.max(word.length - 1, 3), 6);
+      return `${word[0]}${'*'.repeat(starCount)}`;
+    })
+    .join(' ');
+}
+
+function extractCountryOnly(location: string): string {
+  const parts = location
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return parts.at(-1) ?? location;
+}
 
 function mapInquiryRow(
   row: InquiryRow,
@@ -44,9 +67,15 @@ function mapInquiryRow(
     category: row.category as AllowedCategory,
     counterpartyUserId: isInitiator ? row.counterpartyUserId : row.ownerUserId,
     counterpartyCompanyId: isInitiator ? row.counterpartyCompanyId : row.ownerCompanyId,
-    counterpartyCompany: row.counterpartyCompany,
-    counterpartyContact: row.counterpartyContact,
-    counterpartyLocation: row.counterpartyLocation,
+    counterpartyCompany: unlocked
+      ? row.counterpartyCompany
+      : maskNameWithStars(row.counterpartyCompany),
+    counterpartyContact: unlocked
+      ? row.counterpartyContact
+      : maskNameWithStars(row.counterpartyContact),
+    counterpartyLocation: unlocked
+      ? row.counterpartyLocation
+      : extractCountryOnly(row.counterpartyLocation),
     ...(unlocked && row.counterpartyEmail ? { counterpartyEmail: row.counterpartyEmail } : {}),
     ...(unlocked && row.counterpartyPhone ? { counterpartyPhone: row.counterpartyPhone } : {}),
     contactUnlocked: unlocked,
@@ -64,18 +93,24 @@ function mapInquiryRow(
     reportReason: (row.reportReason as InquiryReportReason | null) ?? null,
     connectedAt: row.connectedAt.toISOString(),
     lastActivityAt: row.lastActivityAt.toISOString(),
-    messages: messages.map((m) => ({
-      id: m.id,
-      sender: isInitiator
+    messages: messages.map((m) => {
+      const mappedSender = isInitiator
         ? (m.sender as 'YOU' | 'COUNTERPARTY')
         : m.sender === 'COUNTERPARTY'
           ? 'YOU'
-          : 'COUNTERPARTY',
-      ...(m.senderId ? { senderId: m.senderId } : {}),
-      senderName: m.senderName,
-      body: m.body,
-      sentAt: m.sentAt.toISOString(),
-    })),
+          : 'COUNTERPARTY';
+      return {
+        id: m.id,
+        sender: mappedSender,
+        ...(m.senderId ? { senderId: m.senderId } : {}),
+        senderName:
+          !unlocked && mappedSender === 'COUNTERPARTY'
+            ? maskNameWithStars(m.senderName)
+            : m.senderName,
+        body: m.body,
+        sentAt: m.sentAt.toISOString(),
+      };
+    }),
   };
 }
 
@@ -183,6 +218,8 @@ export async function createOrGetInquiry(
   const referenceCode = `INQ-${now.getUTCFullYear()}-${randomInt(1000, 9999)}`;
 
   await db.transaction(async (tx) => {
+    await consumeCompanyQuota(tx, companyId, 'COMPANY_CONTACT');
+
     await tx.insert(inquiries).values({
       id: inquiryId,
       referenceCode,
@@ -453,22 +490,7 @@ export async function unlockInquiryContactDetails(
       .limit(1);
 
     if (!existingUnlock) {
-      const decremented = await tx
-        .update(companies)
-        .set({
-          subscriptionUnlockCredits: sql`${companies.subscriptionUnlockCredits} - 1`,
-          updatedAt: new Date(),
-        })
-        .where(and(eq(companies.id, companyId), gte(companies.subscriptionUnlockCredits, 1)))
-        .returning({ remaining: companies.subscriptionUnlockCredits });
-
-      if (decremented.length === 0) {
-        throw new AppError(
-          403,
-          ERROR_CODES.FORBIDDEN,
-          'Insufficient subscription contact unlock credits.',
-        );
-      }
+      await consumeCompanyQuota(tx, companyId, 'COMPANY_VIEW');
 
       await tx.insert(contactUnlocks).values({
         id: generatePrefixedId('unl'),

@@ -13,6 +13,7 @@ import { requireDb } from '../../db/index.js';
 import { buyerRequirements } from '../../db/schema.js';
 import { generatePrefixedId } from '../../shared/crypto.js';
 import { AppError } from '../../shared/errors.js';
+import { consumeCompanyQuota } from '../subscription/subscription.service.js';
 
 type RequirementRow = typeof buyerRequirements.$inferSelect;
 type AllowedCategory = (typeof ALLOWED_BUSINESS_CATEGORIES)[number];
@@ -87,29 +88,35 @@ export async function createBuyerRequirement(
   const id = generatePrefixedId('req');
 
   try {
-    const [created] = await db
-      .insert(buyerRequirements)
-      .values({
-        id,
-        companyId,
-        title: payload.title,
-        referenceCode: payload.referenceCode,
-        category: payload.category,
-        description: payload.description,
-        requiredQty: payload.requiredQty,
-        unit: payload.unit,
-        targetUnitPrice: payload.targetUnitPrice,
-        currency: payload.currency,
-        neededBy: payload.neededBy,
-        deliveryCountry: payload.deliveryCountry,
-        incoterms: payload.incoterms,
-        urgency: payload.urgency,
-        requiredSpecs: payload.requiredSpecs,
-        status: payload.status,
-        createdAt: now,
-        updatedAt: now,
-      })
-      .returning();
+    const created = await db.transaction(async (tx) => {
+      await consumeCompanyQuota(tx, companyId, 'BUYER_LEAD');
+
+      const [row] = await tx
+        .insert(buyerRequirements)
+        .values({
+          id,
+          companyId,
+          title: payload.title,
+          referenceCode: payload.referenceCode,
+          category: payload.category,
+          description: payload.description,
+          requiredQty: payload.requiredQty,
+          unit: payload.unit,
+          targetUnitPrice: payload.targetUnitPrice,
+          currency: payload.currency,
+          neededBy: payload.neededBy,
+          deliveryCountry: payload.deliveryCountry,
+          incoterms: payload.incoterms,
+          urgency: payload.urgency,
+          requiredSpecs: payload.requiredSpecs,
+          status: payload.status,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning();
+
+      return row;
+    });
 
     if (!created) {
       throw new AppError(500, ERROR_CODES.INTERNAL_ERROR, 'Failed to create requirement.');

@@ -1,0 +1,105 @@
+:root {
+  /* Typography */
+  --lg-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --lg-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radii */
+  --lg-radius-sm: 10px;
+  --lg-radius-md: 16px;
+  --lg-radius-lg: 22px;
+  --lg-radius-pill: 9999px;
+
+  /* Optical Blur */
+  --lg-blur-sm: blur(12px) saturate(145%);
+  --lg-blur-md: blur(22px) saturate(165%);
+  --lg-blur-lg: blur(34px) saturate(180%);
+
+  /* Motion */
+  --lg-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --lg-duration-fast: 150ms;
+  --lg-duration-base: 240ms;
+}
+
+/* ================= LIGHT MODE (Frosted Alabaster & Glacier) ================= */
+:root[data-theme="light"] {
+  --lg-canvas-bg: #eef2f8;
+  --lg-canvas-mesh-1: rgba(59, 130, 246, 0.16);
+  --lg-canvas-mesh-2: rgba(16, 185, 129, 0.11);
+  --lg-canvas-mesh-3: rgba(139, 92, 246, 0.10);
+
+  --lg-surface-chrome: rgba(255, 255, 255, 0.64);
+  --lg-surface-card: rgba(255, 255, 255, 0.68);
+  --lg-surface-card-hover: rgba(255, 255, 255, 0.84);
+  --lg-surface-elevated: rgba(255, 255, 255, 0.88);
+  --lg-surface-input: rgba(255, 255, 255, 0.56);
+  --lg-row-even: rgba(255, 255, 255, 0.42);
+  --lg-row-odd: rgba(15, 23, 42, 0.055);
+
+  --lg-border-glass: rgba(255, 255, 255, 0.78);
+  --lg-border-subtle: rgba(15, 23, 42, 0.08);
+  --lg-specular-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.94);
+
+  --lg-shadow-sm: 0 4px 16px rgba(15, 23, 42, 0.05);
+  --lg-shadow-md: 0 12px 32px rgba(15, 23, 42, 0.08);
+  --lg-shadow-lg: 0 24px 56px rgba(15, 23, 42, 0.14);
+
+  --lg-text-primary: #0f172a;
+  --lg-text-secondary: #475569;
+  --lg-text-muted: #64748b;
+
+  --lg-accent-primary: #2563eb;
+  --lg-accent-primary-soft: rgba(37, 99, 235, 0.12);
+  --lg-accent-buyer: #0891b2;
+  --lg-accent-buyer-soft: rgba(8, 145, 178, 0.12);
+  --lg-accent-supplier: #4f46e5;
+  --lg-accent-supplier-soft: rgba(79, 70, 229, 0.12);
+
+  --lg-status-success: #059669;
+  --lg-status-success-soft: rgba(5, 150, 105, 0.12);
+  --lg-status-warning: #d97706;
+  --lg-status-warning-soft: rgba(217, 119, 6, 0.12);
+  --lg-status-danger: #dc2626;
+  --lg-status-danger-soft: rgba(220, 38, 38, 0.12);
+}
+
+/* ================= DARK MODE (Obsidian Smoked Glass) ================= */
+:root[data-theme="dark"] {
+  --lg-canvas-bg: #070b14;
+  --lg-canvas-mesh-1: rgba(56, 189, 248, 0.14);
+  --lg-canvas-mesh-2: rgba(99, 102, 241, 0.16);
+  --lg-canvas-mesh-3: rgba(16, 185, 129, 0.09);
+
+  --lg-surface-chrome: rgba(15, 23, 42, 0.58);
+  --lg-surface-card: rgba(17, 25, 40, 0.64);
+  --lg-surface-card-hover: rgba(23, 33, 52, 0.78);
+  --lg-surface-elevated: rgba(19, 28, 46, 0.86);
+  --lg-surface-input: rgba(15, 23, 42, 0.52);
+  --lg-row-even: rgba(17, 25, 40, 0.20);
+  --lg-row-odd: rgba(255, 255, 255, 0.06);
+
+  --lg-border-glass: rgba(255, 255, 255, 0.13);
+  --lg-border-subtle: rgba(255, 255, 255, 0.08);
+  --lg-specular-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.18);
+
+  --lg-shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.30);
+  --lg-shadow-md: 0 14px 36px rgba(0, 0, 0, 0.45);
+  --lg-shadow-lg: 0 28px 64px rgba(0, 0, 0, 0.65);
+
+  --lg-text-primary: #f8fafc;
+  --lg-text-secondary: #cbd5e1;
+  --lg-text-muted: #94a3b8;
+
+  --lg-accent-primary: #3b82f6;
+  --lg-accent-primary-soft: rgba(59, 130, 246, 0.18);
+  --lg-accent-buyer: #22d3ee;
+  --lg-accent-buyer-soft: rgba(34, 211, 238, 0.16);
+  --lg-accent-supplier: #818cf8;
+  --lg-accent-supplier-soft: rgba(129, 140, 248, 0.18);
+
+  --lg-status-success: #34d399;
+  --lg-status-success-soft: rgba(52, 211, 153, 0.16);
+  --lg-status-warning: #fbbf24;
+  --lg-status-warning-soft: rgba(251, 191, 36, 0.16);
+  --lg-status-danger: #f87171;
+  --lg-status-danger-soft: rgba(248, 113, 113, 0.16);
+}

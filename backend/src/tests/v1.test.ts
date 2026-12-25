@@ -3,7 +3,12 @@ import { after, before, test } from 'node:test';
 import { eq } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../app.js';
-import type { AuthSessionResponse, MessageResponse, UserProfile } from '../contracts/auth.js';
+import type {
+  AuthSessionResponse,
+  MessageResponse,
+  SignupPendingResponse,
+  UserProfile,
+} from '../contracts/auth.js';
 import type { ProblemDetails } from '../contracts/common.js';
 import type { ContactInquiryResponse } from '../contracts/contact.js';
 import { closeDatabase, getDb } from '../db/index.js';
@@ -94,8 +99,8 @@ test('V1 Public Contact Desk validates input and stores submission', async () =>
   assert.match(okBody.referenceId, /^CNT-\d{4}-\d{4}$/);
 });
 
-test('V1 Signup, Duplicate Conflict, Login, Profile, Business Details, Refresh Reuse Detection & Password Flows', async () => {
-  // 1. Signup
+test('V1 Signup, Duplicate Conflict, Verification Hold, Login, Profile, Business Details, Refresh Reuse Detection & Password Flows', async () => {
+  // 1. Signup puts account on hold until verified (no active session tokens issued)
   const signupRes = await app.inject({
     method: 'POST',
     url: '/api/v1/auth/signup',
@@ -108,12 +113,44 @@ test('V1 Signup, Duplicate Conflict, Login, Profile, Business Details, Refresh R
     },
   });
   assert.equal(signupRes.statusCode, 201);
-  const signupBody = signupRes.json<AuthSessionResponse>();
-  assert.match(signupBody.user.id, /^usr_/);
-  assert.match(signupBody.user.companyId, /^cmp_/);
-  assert.equal(signupBody.user.email, TEST_EMAIL);
+  const signupPendingBody = signupRes.json<SignupPendingResponse>();
+  assert.equal(signupPendingBody.pendingVerification, true);
+  assert.equal(signupPendingBody.accountStatus, 'PENDING_VERIFICATION');
+  assert.match(signupPendingBody.user.id, /^usr_/);
+  assert.match(signupPendingBody.user.companyId, /^cmp_/);
+  assert.equal(signupPendingBody.user.email, TEST_EMAIL);
+
+  // Login while unverified is rejected with 403 ACCOUNT_PENDING_VERIFICATION
+  const heldLoginRes = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/login',
+    payload: { email: TEST_EMAIL, password: 'Password123' },
+  });
+  assert.equal(heldLoginRes.statusCode, 403);
+  assert.equal(heldLoginRes.json<ProblemDetails>().code, 'ACCOUNT_PENDING_VERIFICATION');
+
+  // Verify account in DB (simulating admin verification) -> next login provisions Free Tier
+  const db = getDb()!;
+  await db
+    .update(companies)
+    .set({ verified: true })
+    .where(eq(companies.id, signupPendingBody.user.companyId));
+
+  const verifiedLoginRes = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/login',
+    payload: { email: TEST_EMAIL, password: 'Password123' },
+  });
+  assert.equal(verifiedLoginRes.statusCode, 200);
+  const signupBody = verifiedLoginRes.json<AuthSessionResponse>();
   assert.ok(signupBody.accessToken.length > 20);
-  const signupCookie = extractRefreshCookie(signupRes.headers['set-cookie']);
+  assert.equal(signupBody.user.accountStatus, 'ACTIVE');
+  assert.equal(signupBody.user.subscription?.tier, 'FREE');
+  assert.equal(signupBody.user.subscription?.buyerLeads.remaining, 10);
+  assert.equal(signupBody.user.subscription?.supplierLeads.remaining, 1);
+  assert.equal(signupBody.user.subscription?.companyContacts.remaining, 1);
+  assert.equal(signupBody.user.subscription?.companyViews.remaining, 0);
+  const signupCookie = extractRefreshCookie(verifiedLoginRes.headers['set-cookie']);
 
   // 2. Duplicate Signup -> 409 CONFLICT
   const dupRes = await app.inject({

@@ -12,6 +12,7 @@ import { requireDb } from '../../db/index.js';
 import { supplierProducts } from '../../db/schema.js';
 import { generatePrefixedId } from '../../shared/crypto.js';
 import { AppError } from '../../shared/errors.js';
+import { consumeCompanyQuota } from '../subscription/subscription.service.js';
 
 type ProductRow = typeof supplierProducts.$inferSelect;
 type AllowedCategory = (typeof ALLOWED_BUSINESS_CATEGORIES)[number];
@@ -83,29 +84,35 @@ export async function createSupplierProduct(
   const id = generatePrefixedId('prd');
 
   try {
-    const [created] = await db
-      .insert(supplierProducts)
-      .values({
-        id,
-        companyId,
-        title: payload.title,
-        sku: payload.sku,
-        category: payload.category,
-        description: payload.description,
-        moq: payload.moq,
-        unit: payload.unit,
-        minUnitPrice: payload.minUnitPrice,
-        maxUnitPrice: payload.maxUnitPrice,
-        currency: payload.currency,
-        leadTimeDays: payload.leadTimeDays,
-        originCountry: payload.originCountry,
-        hsCode: payload.hsCode ?? null,
-        specs: payload.specs,
-        status: payload.status,
-        createdAt: now,
-        updatedAt: now,
-      })
-      .returning();
+    const created = await db.transaction(async (tx) => {
+      await consumeCompanyQuota(tx, companyId, 'SUPPLIER_LEAD');
+
+      const [row] = await tx
+        .insert(supplierProducts)
+        .values({
+          id,
+          companyId,
+          title: payload.title,
+          sku: payload.sku,
+          category: payload.category,
+          description: payload.description,
+          moq: payload.moq,
+          unit: payload.unit,
+          minUnitPrice: payload.minUnitPrice,
+          maxUnitPrice: payload.maxUnitPrice,
+          currency: payload.currency,
+          leadTimeDays: payload.leadTimeDays,
+          originCountry: payload.originCountry,
+          hsCode: payload.hsCode ?? null,
+          specs: payload.specs,
+          status: payload.status,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning();
+
+      return row;
+    });
 
     if (!created) {
       throw new AppError(500, ERROR_CODES.INTERNAL_ERROR, 'Failed to create product.');

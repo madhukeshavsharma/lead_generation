@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import { EVENTS_POLL_INTERVAL_MS, type EventsPollResponse } from '../../contracts/v5.js';
 import { requireAuth } from '../../shared/authGuard.js';
 import { platformEventBus } from '../../shared/eventBus.js';
 import {
@@ -48,6 +49,21 @@ export async function registerEventsRoutes(app: FastifyInstance): Promise<void> 
 
   app.get('/events', { preHandler: [requireAuth] }, async (request, reply) => {
     const auth = request.auth!;
+    const acceptHeader = (request.headers.accept ?? '').toLowerCase();
+    const wantsJsonPoll =
+      acceptHeader.includes('application/json') && !acceptHeader.includes('text/event-stream');
+
+    if (wantsJsonPoll) {
+      const result = await listCompanyNotifications(auth.companyId);
+      const payload: EventsPollResponse = {
+        data: result.data,
+        unreadCount: result.unreadCount,
+        serverTime: new Date().toISOString(),
+        pollIntervalMs: EVENTS_POLL_INTERVAL_MS,
+      };
+      return reply.code(200).header('Cache-Control', 'no-store').send(payload);
+    }
+
     reply.hijack();
 
     const res = reply.raw;

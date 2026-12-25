@@ -3,10 +3,10 @@
 > **Company:** zcel India LLP — Bengaluru, India  
 > **Contacts:** `+91 9522990120` | `info@sofons.tech` | `sales@sofons.tech`
 
-This guide covers everything required to deploy **Sofons** (`backend/` and `frontend/`) cleanly to staging or production.
+This guide covers everything required to deploy **Sofons** (`backend/` and `client/`) cleanly to staging or production.
 
-`frontend/` and `backend/` are **completely independent, separately deployable projects** (zero root workspace coupling):
-- **`frontend/`**: Standard static Vite + React 19 + TypeScript SPA build (`frontend/dist/`). **No Docker** is used for frontend deployment.
+`client/` and `backend/` are **completely independent, separately deployable projects** (zero root workspace coupling):
+- **`client/`**: Standard static Vite + React 19 + TypeScript SPA build (`client/dist/`). **No Docker** is used for client deployment.
 - **`backend/`**: Standalone Node.js 22+ + Fastify 5 + Drizzle ORM + PostgreSQL 16+ API server listening on port `4000` (`0.0.0.0`). Can be deployed via standard Node.js (**PM2 / systemd / PaaS — recommended**) or optionally via `backend/Dockerfile`.
 
 ---
@@ -25,9 +25,9 @@ npm run build
 npm test
 ```
 
-### Frontend Checks
+### Client Checks
 ```bash
-cd frontend
+cd client
 npm ci
 npm run typecheck
 npm run lint
@@ -154,35 +154,64 @@ sudo systemctl status sofons-api
 
 ---
 
-### 3.3 Option B — Containerized Backend Deployment (Optional Docker)
+### 3.3 Option B — VPS Docker Deployment (Dedicated Folder in `/var/www/sofons`)
 
-If you prefer Docker for the backend API (`backend/Dockerfile` uses `node:22-alpine` multi-stage build and exposes `4000`):
+If your VPS already hosts another project subfolder such as `/var/www/bizdiving_backend`, place Sofons in its own subfolder (`/var/www/sofons`), on its own Docker network (`sofons_net`), and verify which host port is free (`ss -tulpn | grep -E ':(4000|5432)\s'`):
 
 ```bash
-cd backend
-npm run db:migrate
+# 1. Create dedicated folder alongside existing projects & private Docker network
+sudo mkdir -p /var/www/sofons && sudo chown -R "$USER":"$USER" /var/www/sofons
+git clone <PUBLIC_GIT_REPO_HTTPS_URL> /var/www/sofons
+docker network create sofons_net
+
+# 2. Start PostgreSQL inside sofons_net (not exposed publicly on 5432)
+docker run -d \
+  --name sofons-postgres \
+  --network sofons_net \
+  --restart unless-stopped \
+  -e POSTGRES_USER=sofons_app \
+  -e POSTGRES_PASSWORD='<STRONG_DB_PASSWORD>' \
+  -e POSTGRES_DB=lead_generation \
+  -v sofons_pg_data:/var/lib/postgresql/data \
+  postgres:16-alpine
+
+# 3. Create /var/www/sofons/backend/.env (with DATABASE_URL host=sofons-postgres) and run Drizzle migrations
+# Note: --include=dev is required because NODE_ENV=production in .env makes npm ci skip devDependencies (drizzle-kit)
+cd /var/www/sofons/backend
+docker run --rm \
+  --network sofons_net \
+  --env-file /var/www/sofons/backend/.env \
+  -v /var/www/sofons/backend:/app \
+  -w /app \
+  node:22-alpine \
+  sh -c "npm ci --include=dev && npm run db:migrate"
+
+# 4. Build & start API on a free localhost port (e.g. 4000, or 4010 if 4000 is taken)
 docker build -t sofons-api:latest .
 docker run -d \
   --name sofons-api \
+  --network sofons_net \
   --restart unless-stopped \
-  -p 4000:4000 \
-  --env-file .env \
+  -p 127.0.0.1:4000:4000 \
+  --env-file /var/www/sofons/backend/.env \
   sofons-api:latest
 ```
 
+> If port `4000` is already used by `/var/www/bizdiving_backend`, map another free host port such as `-p 127.0.0.1:4010:4000` and update Nginx `proxy_pass http://127.0.0.1:4010;` accordingly.
+
 ---
 
-## 4. Frontend Deployment (`frontend/` — Normal Static Build, No Docker)
+## 4. Client Deployment (`client/` — Normal Static Build, No Docker)
 
-The frontend compiles into static assets in `frontend/dist/`. Do **not** containerize it; deploy `frontend/dist/` directly to your CDN, static host, or web server.
+The client compiles into static assets in `client/dist/`. Do **not** containerize it; deploy `client/dist/` directly to your CDN, static host, or web server.
 
-### 4.1 Production Environment Variables (`frontend/.env.production`)
+### 4.1 Production Environment Variables (`client/.env.production`)
 
-Create `frontend/.env.production` (or inject these in your hosting dashboard before `npm run build`):
+Create `client/.env.production` (or inject these in your hosting dashboard before `npm run build`):
 
 ```env
 VITE_APP_NAME=Sofons
-VITE_API_BASE_URL=https://api.sofons.tech/api/v1
+VITE_API_BASE_URL=https://api.sofons.com/api/v1
 VITE_USE_MOCK_API=false
 ```
 
@@ -191,14 +220,14 @@ VITE_USE_MOCK_API=false
 
 ### 4.2 Build Static Bundle
 ```bash
-cd frontend
+cd client
 npm ci
 npm run typecheck
 npm run lint
 npm run build
 ```
 
-This generates the production bundle in `frontend/dist/`.  
+This generates the production bundle in `client/dist/`.  
 *(Optional local check before upload: `npm run preview`.)*
 
 ### 4.3 Hosting Targets & Required SPA Fallback Routing
@@ -206,7 +235,7 @@ This generates the production bundle in `frontend/dist/`.
 Because Sofons uses client-side history routing (`/leads`, `/catalog`, `/buyer-catalog`, `/matches`, `/inquiries`, `/companies`, `/companies/:companyId`, `/support`, `/profile`, `/settings`, `/contact`), **all non-file routes must rewrite to `/index.html`**.
 
 #### Option 1 — Nginx (VM / Self-Hosted)
-Upload `frontend/dist/*` to `/var/www/sofons/frontend/dist` and configure Nginx:
+Upload `client/dist/*` to `/var/www/sofons/client/dist` and add a separate Nginx virtual host:
 ```nginx
 server {
     listen 80;
@@ -222,7 +251,7 @@ server {
     ssl_certificate     /etc/letsencrypt/live/sofons.tech/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/sofons.tech/privkey.pem;
 
-    root /var/www/sofons/frontend/dist;
+    root /var/www/sofons/client/dist;
     index index.html;
 
     # Immutable cache for hashed Vite assets
@@ -255,13 +284,13 @@ server {
 ```
 
 #### Option 2 — Vercel / Netlify / Cloudflare Pages
-- **Root directory:** `frontend`
+- **Root directory:** `client`
 - **Build command:** `npm ci && npm run build`
 - **Output directory:** `dist`
-- **Environment variables:** `VITE_APP_NAME=Sofons`, `VITE_API_BASE_URL=https://api.sofons.tech/api/v1`, `VITE_USE_MOCK_API=false`
+- **Environment variables:** `VITE_APP_NAME=Sofons`, `VITE_API_BASE_URL=https://api.sofons.com/api/v1`, `VITE_USE_MOCK_API=false`
 - **SPA Rewrite:**
-  - **Vercel (`frontend/vercel.json`):** `{ "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }`
-  - **Netlify (`frontend/public/_redirects`):** `/* /index.html 200`
+  - **Vercel (`client/vercel.json`):** `{ "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }`
+  - **Netlify (`client/public/_redirects`):** `/* /index.html 200`
   - **Cloudflare Pages:** Automatically serves `/index.html` for unknown routes when no `404.html` exists.
 
 ---
@@ -270,16 +299,16 @@ server {
 
 1. **HTTPS & `HttpOnly` Refresh Cookies:**
    - `backend/src/shared/cookies.ts` issues the refresh token cookie with `HttpOnly`, `SameSite=Lax`, `Path=/api/v1/auth`, and `Secure` (in production).
-   - Deploy `frontend` and `backend` on the same site/domain family (for example `https://sofons.tech` and `https://api.sofons.tech`, or both behind `https://sofons.tech` with `/api/` proxied) so `SameSite=Lax` cookies are sent on `/api/v1/auth/refresh` and `/api/v1/auth/logout`.
-   - Always terminate HTTPS in front of both frontend and backend in production (`COOKIE_SECURE=true`).
-2. **Nginx Subdomain Proxy for `api.sofons.tech` (if using a separate API subdomain):**
+   - Deploy `client` and `backend` on the same site/domain family (for example `https://sofons.tech` and `https://api.sofons.tech`, or both behind `https://sofons.tech` with `/api/` proxied) so `SameSite=Lax` cookies are sent on `/api/v1/auth/refresh` and `/api/v1/auth/logout`.
+   - Always terminate HTTPS in front of both client and backend in production (`COOKIE_SECURE=true`).
+2. **Nginx Subdomain Proxy for `api.sofons.com` (if using a separate API subdomain):**
    ```nginx
    server {
        listen 443 ssl http2;
-       server_name api.sofons.tech;
+       server_name api.sofons.com;
 
-       ssl_certificate     /etc/letsencrypt/live/api.sofons.tech/fullchain.pem;
-       ssl_certificate_key /etc/letsencrypt/live/api.sofons.tech/privkey.pem;
+       ssl_certificate     /etc/letsencrypt/live/api.sofons.com/fullchain.pem;
+       ssl_certificate_key /etc/letsencrypt/live/api.sofons.com/privkey.pem;
 
        location / {
            proxy_pass http://127.0.0.1:4000;
@@ -306,8 +335,8 @@ Run these checks immediately after deploying:
 
 1. **Backend Liveness & Database Readiness:**
    ```bash
-   curl -fsS https://api.sofons.tech/api/v1/health
-   curl -fsS https://api.sofons.tech/api/v1/ready
+   curl -fsS https://api.sofons.com/api/v1/health
+   curl -fsS https://api.sofons.com/api/v1/ready
    ```
    Confirm `/ready` returns `"status": "ready"` and `"database": "up"`.
 2. **Frontend SPA Routing Check:**
@@ -315,4 +344,4 @@ Run these checks immediately after deploying:
    - Confirm no mock-mode banner or browser storage fallback is active (`VITE_USE_MOCK_API=false`).
 3. **End-to-End API Smoke Test (Postman):**
    - Import [sofons-api.postman_collection.json](backend/postman/sofons-api.postman_collection.json) into Postman.
-   - Set collection variable `baseUrl` to `https://api.sofons.tech/api/v1` and verify Sign Up / Sign In, Profile, Catalog, Leads, Smart Matches, Inquiries, Viewed Companies, Notifications/SSE, and KYC routes.
+   - Set collection variable `baseUrl` to `https://api.sofons.com/api/v1` and verify Sign Up / Sign In, Profile, Catalog, Leads, Smart Matches, Inquiries, Viewed Companies, Notifications/SSE, and KYC routes.

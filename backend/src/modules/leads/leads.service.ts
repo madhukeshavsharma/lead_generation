@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, ne } from 'drizzle-orm';
 import type { ALLOWED_BUSINESS_CATEGORIES } from '../../contracts/auth.js';
 import type { ProductSpec } from '../../contracts/catalog.js';
 import type {
@@ -35,20 +35,27 @@ export async function listMarketplaceLeads(
 ): Promise<TradeLeadItem[]> {
   const db = requireDb();
 
+  const productCondition = viewerCompanyId
+    ? and(eq(supplierProducts.status, 'PUBLISHED'), ne(supplierProducts.companyId, viewerCompanyId))
+    : eq(supplierProducts.status, 'PUBLISHED');
+  const requirementCondition = viewerCompanyId
+    ? and(eq(buyerRequirements.status, 'OPEN'), ne(buyerRequirements.companyId, viewerCompanyId))
+    : eq(buyerRequirements.status, 'OPEN');
+
   const [productRows, requirementRows, existingInquiryRows] = await Promise.all([
     db
       .select()
       .from(supplierProducts)
       .innerJoin(companies, eq(supplierProducts.companyId, companies.id))
       .leftJoin(users, eq(companies.id, users.companyId))
-      .where(eq(supplierProducts.status, 'PUBLISHED'))
+      .where(productCondition)
       .orderBy(desc(supplierProducts.updatedAt)),
     db
       .select()
       .from(buyerRequirements)
       .innerJoin(companies, eq(buyerRequirements.companyId, companies.id))
       .leftJoin(users, eq(companies.id, users.companyId))
-      .where(eq(buyerRequirements.status, 'OPEN'))
+      .where(requirementCondition)
       .orderBy(desc(buyerRequirements.updatedAt)),
     viewerCompanyId
       ? db

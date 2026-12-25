@@ -5,6 +5,7 @@ import { requireDb } from '../../db/index.js';
 import { companies, companyDocuments } from '../../db/schema.js';
 import { AppError } from '../../shared/errors.js';
 import { emitCompanyNotification, recordAuditLog } from '../events/notifications.service.js';
+import { buildVerifiedFreeTierUpdate } from '../subscription/subscription.service.js';
 
 export async function getCompanyKycStatus(companyId: string) {
   const db = requireDb();
@@ -150,14 +151,40 @@ export async function verifyCompanyAccount(params: {
 }) {
   const db = requireDb();
   const nextKycStatus = params.verified ? 'VERIFIED' : 'REJECTED';
+  const now = new Date();
+
+  const [existing] = await db
+    .select({
+      accountStatus: companies.accountStatus,
+      subscriptionTier: companies.subscriptionTier,
+    })
+    .from(companies)
+    .where(eq(companies.id, params.companyId))
+    .limit(1);
+
+  if (!existing) {
+    throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Company not found.');
+  }
+
+  const shouldProvisionFreeTier =
+    params.verified &&
+    (existing.accountStatus === 'PENDING_VERIFICATION' || existing.subscriptionTier === 'PENDING');
 
   const [updated] = await db
     .update(companies)
-    .set({
-      verified: params.verified,
-      kycStatus: nextKycStatus,
-      updatedAt: new Date(),
-    })
+    .set(
+      shouldProvisionFreeTier
+        ? {
+            ...buildVerifiedFreeTierUpdate(now),
+            kycStatus: nextKycStatus,
+          }
+        : {
+            verified: params.verified,
+            ...(params.verified ? { accountStatus: 'ACTIVE' } : {}),
+            kycStatus: nextKycStatus,
+            updatedAt: now,
+          },
+    )
     .where(eq(companies.id, params.companyId))
     .returning();
 

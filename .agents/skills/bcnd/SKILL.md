@@ -7,12 +7,12 @@ description: >-
 
 # Backend-Only Execution Skill (`/bcnd`)
 
-Execute the user's request strictly within `backend/`, preserving complete deployment independence from `frontend/`.
+Execute the user's request strictly within `backend/`, preserving complete deployment independence from `client/`.
 
 ## Scope Guardrails
 
-1. **Backend Files Only:** Create, edit, and delete files ONLY inside `backend/` (and `docs/` only if explicitly asked to update docs). Do **not** modify any files in `frontend/`.
-2. **Zero Frontend Coupling:** Never import from `../frontend`. Keep request/response Zod schemas, error codes, and DTOs self-contained inside `backend/src/contracts/` (and module schemas), aligned with `docs/BACKEND_API_SPEC.md`, and allow cross-origin frontend deployments via `CORS_ORIGIN`.
+1. **Backend Files Only:** Create, edit, and delete files ONLY inside `backend/` (and `docs/` only if explicitly asked to update docs). Do **not** modify any files in `client/`.
+2. **Zero Client Coupling:** Never import from `../client`. Keep request/response Zod schemas, error codes, and DTOs self-contained inside `backend/src/contracts/` (and module schemas), aligned with `docs/BACKEND_API_SPEC.md`, and allow cross-origin client deployments via `CORS_ORIGIN`.
 3. **Architecture Alignment:** Follow the Modular Monolith structure and rules in `docs/ARCHITECTURE.md`:
    - `backend/src/config/` — Zod-validated env, Pino logger with secret redaction
    - `backend/src/db/` — Drizzle pool, schema, and versioned migrations (`drizzle-kit`)

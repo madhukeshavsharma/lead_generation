@@ -1,4 +1,11 @@
-import { APP_CONFIG, ERROR_CODES, type ErrorCode, type FieldError, type ProblemDetails } from '../contracts/common.js';
+import {
+  APP_CONFIG,
+  ERROR_CODES,
+  type ErrorCode,
+  type FieldError,
+  type ProblemDetails,
+  type QuotaType,
+} from '../contracts/common.js';
 import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import { ZodError } from 'zod';
 
@@ -6,18 +13,21 @@ export class AppError extends Error {
   public readonly statusCode: number;
   public readonly code: ErrorCode;
   public readonly errors?: FieldError[];
+  public readonly quotaType?: QuotaType;
 
   constructor(
     statusCode: number,
     code: ErrorCode,
     message: string,
     errors?: FieldError[],
+    quotaType?: QuotaType,
   ) {
     super(message);
     this.name = 'AppError';
     this.statusCode = statusCode;
     this.code = code;
     this.errors = errors;
+    this.quotaType = quotaType;
   }
 }
 
@@ -28,6 +38,7 @@ export function buildProblemDetails(
   detail: string,
   requestId?: string,
   errors?: FieldError[],
+  quotaType?: QuotaType,
 ): ProblemDetails {
   return {
     type: `${APP_CONFIG.ERROR_TYPE_BASE}/${code}`,
@@ -35,6 +46,7 @@ export function buildProblemDetails(
     status,
     detail,
     code,
+    ...(quotaType ? { quotaType } : {}),
     ...(requestId ? { requestId } : {}),
     ...(errors && errors.length > 0 ? { errors } : {}),
   };
@@ -57,6 +69,7 @@ export function registerErrorHandler(
           error.message,
           request.id,
           error.errors,
+          error.quotaType,
         ),
       );
   }

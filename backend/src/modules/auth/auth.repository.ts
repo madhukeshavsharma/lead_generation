@@ -13,6 +13,7 @@ import {
   refreshSessions,
   users,
 } from '../../db/schema.js';
+import { mapCompanySubscriptionSummary } from '../subscription/subscription.service.js';
 
 export type DbUserRow = typeof users.$inferSelect;
 export type DbCompanyRow = typeof companies.$inferSelect;
@@ -68,6 +69,8 @@ export function mapToUserProfile(
     documents: mappedDocs,
   };
 
+  const subscription = mapCompanySubscriptionSummary(company);
+
   return {
     id: user.id,
     companyId: company.id,
@@ -79,6 +82,9 @@ export function mapToUserProfile(
     country: company.country ?? null,
     bio: company.bio ?? null,
     emailVerified: user.emailVerified,
+    role: (user.role === 'ADMIN' ? 'ADMIN' : 'MEMBER'),
+    accountStatus: subscription.accountStatus,
+    subscription,
     businessDetails,
     createdAt: user.createdAt.toISOString(),
     updatedAt: user.updatedAt.toISOString(),

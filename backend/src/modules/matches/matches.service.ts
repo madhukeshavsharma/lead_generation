@@ -272,7 +272,12 @@ export async function recomputeAndListMatches(companyId: string): Promise<TradeM
   const rows = await db
     .select()
     .from(tradeMatches)
-    .where(eq(tradeMatches.ownerCompanyId, companyId))
+    .where(
+      and(
+        eq(tradeMatches.ownerCompanyId, companyId),
+        ne(tradeMatches.counterpartyCompanyId, companyId),
+      ),
+    )
     .orderBy(desc(tradeMatches.overallScore), desc(tradeMatches.computedAt));
 
   return rows.map(mapMatchRow);
