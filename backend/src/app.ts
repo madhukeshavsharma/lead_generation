@@ -28,6 +28,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   });
 
   await app.register(helmet, {
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
@@ -37,11 +38,15 @@ export async function buildApp(): Promise<FastifyInstance> {
     },
   });
 
-  const allowedOrigins = env.CORS_ORIGIN.split(',').map((origin) => origin.trim());
+  const allowedOrigins = env.CORS_ORIGIN.split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
   await app.register(cors, {
     origin: allowedOrigins,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
+    maxAge: 86400,
   });
 
   app.setErrorHandler(registerErrorHandler);
